@@ -12,7 +12,7 @@ window.CONFIG = {
 
   // Número de WhatsApp que recibe los pedidos: código de país + número,
   // sin "+", espacios ni guiones. Ej.: '5351234567'
-  WHATSAPP: '53XXXXXXXX',
+  WHATSAPP: '5358883367',
 
   // Ubicación de la heladería (de donde sale la mensajería).
   // PROVISIONAL: el Capitolio. Cámbiala por la real.
