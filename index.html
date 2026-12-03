@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helados Azul Brigette</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="cabecera">
+  <h1>🍦 Helados Azul Brigette</h1>
+  <p>Elige tus sabores y pide por WhatsApp</p>
+</header>
+
+<main>
+  <section class="tarjeta">
+    <h2>1. Sabores de hoy</h2>
+    <div id="sabores" class="lista-sabores"></div>
+    <label class="campo" for="nota">¿Cuánto de cada uno? / Nota</label>
+    <textarea id="nota" placeholder="Ej.: 1 litro de vainilla y 2 de fresa"></textarea>
+  </section>
+
+  <section class="tarjeta">
+    <h2>2. Entrega</h2>
+    <div class="opciones">
+      <label><input type="radio" name="entrega" value="domicilio" checked> 🛵 A domicilio</label>
+      <label><input type="radio" name="entrega" value="recoger"> 🏠 Recojo en el local</label>
+    </div>
+
+    <div id="bloqueDomicilio">
+      <button id="btnGps" class="secundario" type="button">📍 Usar mi ubicación</button>
+      <p class="nota">O toca el mapa donde vives. Puedes arrastrar el marcador para ajustarlo.</p>
+      <div id="mapa"></div>
+      <p id="mensajeria" class="mensajeria-precio nota">Marca tu ubicación para calcular la mensajería.</p>
+      <label class="campo" for="direccion">Dirección y referencias</label>
+      <input type="text" id="direccion" placeholder="Ej.: Calle 23 #456 e/ L y M, apto 3, Vedado">
+    </div>
+
+    <label class="campo" for="nombre">Tu nombre</label>
+    <input type="text" id="nombre" autocomplete="name">
+  </section>
+</main>
+
+<div class="barra-pedido">
+  <div class="contenido">
+    <div class="resumen" id="resumen">Elige al menos un sabor</div>
+    <button id="btnPedir" type="button">Pedir por WhatsApp</button>
+  </div>
+  <p id="errorPedido" class="error" style="max-width:640px;margin:6px auto 0" hidden></p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

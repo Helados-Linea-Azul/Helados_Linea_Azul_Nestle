@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Helados Azul Brigette</title>
+<link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body>
+<header class="cabecera">
+  <h1>🍦 Panel de sabores</h1>
+  <p>Marca qué sabores hay hoy</p>
+</header>
+
+<main>
+  <section class="tarjeta" id="login" hidden>
+    <h2>Entrar</h2>
+    <form id="formLogin">
+      <label class="campo" for="email">Correo</label>
+      <input type="email" id="email" autocomplete="username" required>
+      <label class="campo" for="password">Contraseña</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <p id="errorLogin" class="error" hidden></p>
+      <p><button type="submit" id="btnEntrar">Entrar</button></p>
+    </form>
+  </section>
+
+  <section class="tarjeta" id="panel" hidden>
+    <h2>Sabores</h2>
+    <p class="nota">Sesión: <span id="usuario"></span> · <a href="#" id="salir">Salir</a> · <a href="../">Ver la página</a></p>
+    <p id="avisoPanel" class="error" hidden></p>
+    <div id="lista"></div>
+    <form class="fila-nuevo" id="formNuevo">
+      <input type="text" id="nuevoNombre" placeholder="Nuevo sabor" required>
+      <button type="submit">Añadir</button>
+    </form>
+  </section>
+</main>
+
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/admin.js"></script>
+</body>
+</html>
