@@ -121,7 +121,11 @@ async function probarProyecto(url, key) {
   try {
     const r = await conTiempo(fetch(url.replace(/\/$/, '') + '/rest/v1/sabores?select=*', { headers: { apikey: key } }));
     const txt = await r.text();
-    if (r.ok) marcar('sbproy', true, 'leyó ' + JSON.parse(txt).length + ' sabores');
+    if (r.ok) {
+      const filas = JSON.parse(txt);
+      if (filas.length) marcar('sbproy', true, 'leyó: ' + filas.map(f => f.name ?? f.nombre).join(', '));
+      else marcar('sbproy', false, 'conecta, pero 0 filas (¿tabla vacía o falta la política de lectura RLS?)');
+    }
     else marcar('sbproy', r.status < 500 && r.status !== 403, 'HTTP ' + r.status + ': ' + txt.slice(0, 80));
   } catch (e) { marcar('sbproy', false, e.message); }
 }
