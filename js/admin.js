@@ -50,7 +50,7 @@ $('#salir').onclick = async (e) => {
 // ---------- Sabores ----------
 async function cargarSabores() {
   aviso('');
-  const { data, error } = await sb.from('sabores').select('id,name,disponible').order('name');
+  const { data, error } = await sb.from('sabores').select('*').order('name');
   if (error) return aviso('No se pudieron cargar los sabores: ' + error.message);
   pintar(data);
 }
@@ -108,7 +108,41 @@ function pintar(sabores) {
       cargarSabores();
     };
 
-    fila.append(nombre, estadoTxt, interruptor, borrar);
+    // Precio del sabor: se guarda al salir del campo o pulsar Enter.
+    const precioBox = document.createElement('label');
+    precioBox.className = 'precio-admin';
+    const precio = document.createElement('input');
+    precio.type = 'number';
+    precio.min = '0';
+    precio.step = '1';
+    precio.inputMode = 'numeric';
+    precio.placeholder = 'Precio';
+    precio.value = s.precio ?? '';
+    const marca = document.createElement('span');
+    marca.textContent = 'CUP';
+    precio.onchange = async () => {
+      const texto = precio.value.trim();
+      const valor = texto === '' ? null : Number(texto);
+      if (valor !== null && (!Number.isFinite(valor) || valor < 0)) {
+        precio.value = s.precio ?? '';
+        return aviso('Precio no válido.');
+      }
+      precio.disabled = true;
+      marca.textContent = 'guardando…';
+      const { data, error } = await sb.from('sabores').update({ precio: valor }).eq('id', s.id).select();
+      precio.disabled = false;
+      if (error || !data.length) {
+        precio.value = s.precio ?? '';
+        marca.textContent = 'CUP';
+        return aviso('No se pudo guardar el precio. ' + (error ? error.message : 'Sin permiso.'));
+      }
+      s.precio = valor;
+      marca.textContent = 'CUP ✓';
+      aviso('');
+    };
+    precioBox.append(precio, marca);
+
+    fila.append(nombre, precioBox, estadoTxt, interruptor, borrar);
     lista.append(fila);
   }
 }
@@ -132,21 +166,25 @@ function avisoPrecio(texto, ok) {
 }
 
 async function cargarPrecio() {
-  const { data, error } = await sb.from('ajustes').select('precio_km').eq('id', 1).maybeSingle();
-  if (error || !data) return avisoPrecio('No se pudo leer el precio. ' + (error ? error.message : 'Falta la fila de ajustes.'));
+  const { data, error } = await sb.from('ajustes').select('*').eq('id', 1).maybeSingle();
+  if (error || !data) return avisoPrecio('No se pudieron leer los ajustes. ' + (error ? error.message : 'Falta la fila de ajustes.'));
   $('#precioKm').value = data.precio_km;
+  $('#tasaUsd').value = data.tasa_usd ?? '';
   avisoPrecio('');
 }
 
 $('#formPrecio').onsubmit = async (e) => {
   e.preventDefault();
   const precio = Number($('#precioKm').value);
-  if (!Number.isFinite(precio) || precio < 0) return avisoPrecio('Escribe un precio válido.');
+  const tasaTexto = $('#tasaUsd').value.trim();
+  const tasa = tasaTexto === '' ? null : Number(tasaTexto);
+  if (!Number.isFinite(precio) || precio < 0) return avisoPrecio('Escribe un precio por km válido.');
+  if (tasa !== null && (!Number.isFinite(tasa) || tasa <= 0)) return avisoPrecio('Escribe una tasa válida (mayor que 0).');
   $('#btnPrecio').disabled = true;
-  const { data, error } = await sb.from('ajustes').update({ precio_km: precio }).eq('id', 1).select();
+  const { data, error } = await sb.from('ajustes').update({ precio_km: precio, tasa_usd: tasa }).eq('id', 1).select();
   $('#btnPrecio').disabled = false;
   if (error || !data.length) return avisoPrecio('No se pudo guardar. ' + (error ? error.message : 'Sin permiso.'));
-  avisoPrecio(`Guardado: ${precio} CUP por km.`, true);
+  avisoPrecio(`Guardado: ${precio} CUP por km` + (tasa ? ` · 1 USD = ${tasa} CUP.` : ' · sin tasa USD.'), true);
 };
 
 mostrarVista();

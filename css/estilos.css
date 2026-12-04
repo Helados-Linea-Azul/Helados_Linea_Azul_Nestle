@@ -44,16 +44,28 @@ section.tarjeta h2 { margin: 0 0 12px; font-size: 1.15rem; }
 .lista-sabores { display: grid; gap: 8px; }
 .sabor {
   display: flex; align-items: center; gap: 10px;
-  padding: 12px; border: 2px solid #e2e8ee; border-radius: 10px;
-  cursor: pointer; user-select: none;
+  padding: 10px 12px; border: 2px solid #e2e8ee; border-radius: 10px;
+  user-select: none;
 }
-.sabor input { width: 20px; height: 20px; accent-color: var(--azul); }
-.sabor .nombre { flex: 1; font-weight: 600; }
-.sabor:has(input:checked) { border-color: var(--azul); background: var(--azul-claro); }
-.sabor .etiqueta { font-size: .8rem; font-weight: 700; color: var(--verde); }
-.sabor.agotado { opacity: .55; cursor: not-allowed; }
+.sabor .info { flex: 1; display: flex; flex-direction: column; }
+.sabor .nombre { font-weight: 600; }
+.sabor .precio { font-size: .85rem; color: var(--gris); }
+.sabor.elegido { border-color: var(--azul); background: var(--azul-claro); }
+.sabor .etiqueta { font-size: .8rem; font-weight: 700; color: var(--rojo); }
+.sabor.agotado { opacity: .55; }
 .sabor.agotado .nombre { text-decoration: line-through; }
-.sabor.agotado .etiqueta { color: var(--rojo); }
+
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button {
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  font-size: 1.3rem; line-height: 1;
+}
+.stepper span { min-width: 20px; text-align: center; font-weight: 700; }
+
+header.cabecera .tasa {
+  display: inline-block; margin-top: 8px; padding: 4px 10px;
+  background: rgba(255,255,255,.18); border-radius: 20px; font-size: .9rem; opacity: 1;
+}
 
 /* ---- Entrega ---- */
 .opciones { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -94,8 +106,10 @@ button.peligro { background: #fff; color: var(--rojo); border: 1px solid var(--r
 .barra-pedido button { background: #25d366; }
 
 /* ---- Admin ---- */
-.fila-admin { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f5; }
-.fila-admin .nombre { flex: 1; font-weight: 600; }
+.fila-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-bottom: 1px solid #eef2f5; }
+.fila-admin .nombre { flex: 1 1 100%; font-weight: 600; }
+.fila-admin .precio-admin { display: flex; align-items: center; gap: 4px; flex: 1; font-size: .85rem; color: var(--gris); }
+.fila-admin .precio-admin input { width: 90px; padding: 6px 8px; }
 .interruptor { position: relative; width: 50px; height: 28px; flex-shrink: 0; }
 .interruptor input { opacity: 0; width: 0; height: 0; }
 .interruptor span {

@@ -11,14 +11,15 @@
 <header class="cabecera">
   <h1>🍦 Helados Azul Brigette</h1>
   <p>Elige tus sabores y pide por WhatsApp</p>
+  <p id="tasa" class="tasa" hidden></p>
 </header>
 
 <main>
   <section class="tarjeta">
     <h2>1. Sabores de hoy</h2>
     <div id="sabores" class="lista-sabores"></div>
-    <label class="campo" for="nota">¿Cuánto de cada uno? / Nota</label>
-    <textarea id="nota" placeholder="Ej.: 1 litro de vainilla y 2 de fresa"></textarea>
+    <label class="campo" for="nota">Nota (opcional)</label>
+    <textarea id="nota" placeholder="Ej.: sin sirope, llamar al llegar…"></textarea>
   </section>
 
   <section class="tarjeta">
@@ -45,7 +46,7 @@
 
 <div class="barra-pedido">
   <div class="contenido">
-    <div class="resumen" id="resumen">Elige al menos un sabor</div>
+    <div class="resumen" id="resumen">Elige al menos un helado</div>
     <button id="btnPedir" type="button">Pedir por WhatsApp</button>
   </div>
   <p id="errorPedido" class="error" style="max-width:640px;margin:6px auto 0" hidden></p>

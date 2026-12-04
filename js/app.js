@@ -1,34 +1,63 @@
-// Página pública: sabores, mensajería y pedido por WhatsApp.
+// Página pública: sabores con precio, mensajería, total en CUP/USD y pedido por WhatsApp.
 const C = window.CONFIG;
 const $ = (s) => document.querySelector(s);
 
 const estado = {
   sabores: [],
-  elegidos: new Set(),
+  cantidades: new Map(), // id del sabor -> cantidad
   entrega: 'domicilio',
   destino: null,   // { lat, lng }
   km: null,
   estimado: false, // true si la distancia es aproximada (sin OSRM)
-  precio: null,    // null = fuera de zona
+  precio: null,    // precio de la mensajería; null = fuera de zona
   calculando: false,
   precioKm: C.PRECIO_KM_RESPALDO,
+  tasaUsd: null,   // CUP por 1 USD; null = no mostrar conversión
 };
 
-const formatoPrecio = (n) => `${n.toLocaleString('es')} ${C.MONEDA}`;
+// ============================================================
+//  Formato de precios
+// ============================================================
+const cup = (n) => `${Math.round(n).toLocaleString('es')} ${C.MONEDA}`;
+const usd = (n) => (estado.tasaUsd ? `${(n / estado.tasaUsd).toFixed(2)} USD` : '');
+const precioDoble = (n) => (estado.tasaUsd ? `${cup(n)} (≈ ${usd(n)})` : cup(n));
+
+function leer(ruta) {
+  return fetch(`${C.SUPABASE_URL}/rest/v1/${ruta}`, { headers: { apikey: C.SUPABASE_KEY } })
+    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
 
 // ============================================================
-//  Sabores (lectura pública desde Supabase)
+//  Ajustes: precio por km y tasa CUP/USD (editables desde admin)
+// ============================================================
+async function cargarAjustes() {
+  try {
+    const [fila] = await leer('ajustes?select=*&id=eq.1');
+    if (fila) {
+      estado.precioKm = Number(fila.precio_km);
+      estado.tasaUsd = Number(fila.tasa_usd) > 0 ? Number(fila.tasa_usd) : null;
+    }
+  } catch {
+    // Se queda con PRECIO_KM_RESPALDO y sin conversión
+  }
+  $('#tasa').textContent = estado.tasaUsd ? `💵 Tasa: 1 USD = ${cup(estado.tasaUsd)}` : '';
+  $('#tasa').hidden = !estado.tasaUsd;
+  $('#tarifa').textContent = `Mensajería: ${precioDoble(estado.precioKm)} por km.`;
+  if (estado.sabores.length) pintarSabores();
+  if (estado.destino) calcularMensajeria(); // por si marcaron antes de cargar el precio
+  else actualizarResumen();
+}
+
+// ============================================================
+//  Sabores
 // ============================================================
 async function cargarSabores() {
   const cont = $('#sabores');
   cont.innerHTML = '<p class="nota">Cargando sabores…</p>';
   try {
-    const url = `${C.SUPABASE_URL}/rest/v1/sabores?select=id,name,disponible&order=disponible.desc,name.asc`;
-    const r = await fetch(url, { headers: { apikey: C.SUPABASE_KEY } });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    estado.sabores = await r.json();
+    estado.sabores = await leer('sabores?select=*&order=disponible.desc,name.asc');
     pintarSabores();
-  } catch (e) {
+  } catch {
     cont.innerHTML = '';
     const p = document.createElement('p');
     p.className = 'error';
@@ -43,53 +72,84 @@ async function cargarSabores() {
 
 function pintarSabores() {
   const cont = $('#sabores');
-  cont.innerHTML = '';
   if (!estado.sabores.length) {
     cont.innerHTML = '<p class="nota">Hoy no hay sabores publicados.</p>';
     return;
   }
+  cont.innerHTML = '';
   for (const s of estado.sabores) {
-    const label = document.createElement('label');
-    label.className = 'sabor' + (s.disponible ? '' : ' agotado');
+    const fila = document.createElement('div');
+    fila.className = 'sabor' + (s.disponible ? '' : ' agotado');
 
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.disabled = !s.disponible;
-    input.checked = estado.elegidos.has(s.id);
-    input.onchange = () => {
-      input.checked ? estado.elegidos.add(s.id) : estado.elegidos.delete(s.id);
-      actualizarResumen();
-    };
-
+    const info = document.createElement('div');
+    info.className = 'info';
     const nombre = document.createElement('span');
     nombre.className = 'nombre';
     nombre.textContent = s.name;
+    const precio = document.createElement('span');
+    precio.className = 'precio';
+    precio.textContent = s.precio != null ? precioDoble(Number(s.precio)) : 'Precio a consultar';
+    info.append(nombre, precio);
+    fila.append(info);
 
-    const etiqueta = document.createElement('span');
-    etiqueta.className = 'etiqueta';
-    etiqueta.textContent = s.disponible ? 'Hay' : 'Agotado';
+    if (!s.disponible) {
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'etiqueta';
+      etiqueta.textContent = 'Agotado';
+      fila.append(etiqueta);
+    } else {
+      const stepper = document.createElement('div');
+      stepper.className = 'stepper';
+      const menos = document.createElement('button');
+      menos.type = 'button';
+      menos.textContent = '−';
+      menos.setAttribute('aria-label', 'Quitar ' + s.name);
+      const num = document.createElement('span');
+      const mas = document.createElement('button');
+      mas.type = 'button';
+      mas.textContent = '+';
+      mas.setAttribute('aria-label', 'Añadir ' + s.name);
 
-    label.append(input, nombre, etiqueta);
-    cont.append(label);
+      const refrescar = () => {
+        const n = estado.cantidades.get(s.id) || 0;
+        num.textContent = n;
+        menos.disabled = n === 0;
+        fila.classList.toggle('elegido', n > 0);
+      };
+      const cambiar = (d) => {
+        const n = Math.max(0, (estado.cantidades.get(s.id) || 0) + d);
+        n ? estado.cantidades.set(s.id, n) : estado.cantidades.delete(s.id);
+        refrescar();
+        actualizarResumen();
+      };
+      menos.onclick = () => cambiar(-1);
+      mas.onclick = () => cambiar(1);
+      refrescar();
+      stepper.append(menos, num, mas);
+      fila.append(stepper);
+    }
+    cont.append(fila);
   }
 }
 
-// ============================================================
-//  Precio por km (editable desde el panel de admin)
-// ============================================================
-async function cargarAjustes() {
-  try {
-    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/ajustes?select=precio_km&id=eq.1`, {
-      headers: { apikey: C.SUPABASE_KEY },
+// Líneas del pedido: solo sabores con cantidad > 0 que sigan disponibles
+function lineasPedido() {
+  return estado.sabores
+    .filter((s) => s.disponible && estado.cantidades.get(s.id))
+    .map((s) => {
+      const cantidad = estado.cantidades.get(s.id);
+      const precio = s.precio != null ? Number(s.precio) : null;
+      return { nombre: s.name, cantidad, importe: precio != null ? precio * cantidad : null };
     });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const [fila] = await r.json();
-    if (fila) estado.precioKm = Number(fila.precio_km);
-  } catch {
-    // Se queda con PRECIO_KM_RESPALDO
-  }
-  $('#tarifa').textContent = `Mensajería: ${formatoPrecio(estado.precioKm)} por km.`;
-  if (estado.destino) calcularMensajeria(); // por si marcaron antes de cargar el precio
+}
+
+function totales() {
+  const lineas = lineasPedido();
+  const unidades = lineas.reduce((a, l) => a + l.cantidad, 0);
+  const subtotal = lineas.reduce((a, l) => a + (l.importe ?? 0), 0);
+  const sinPrecio = lineas.some((l) => l.importe == null);
+  const mensajeria = estado.entrega === 'domicilio' && estado.destino && !estado.calculando ? estado.precio : 0;
+  return { lineas, unidades, subtotal, sinPrecio, mensajeria, total: subtotal + (mensajeria ?? 0) };
 }
 
 // ============================================================
@@ -142,6 +202,7 @@ async function rutaOsrm(origen, destino) {
   }
 }
 
+// Se cobra cada km empezado (2,3 km = 3 km).
 function precioMensajeria(km) {
   if (km > C.MAX_KM) return null;
   return Math.max(1, Math.ceil(km)) * estado.precioKm;
@@ -171,7 +232,7 @@ async function calcularMensajeria() {
   const distancia = `${km.toFixed(1)} km${estimado ? ' (aprox.)' : ''}`;
   $('#mensajeria').innerHTML = estado.precio === null
     ? `<span class="error">Distancia: ${distancia}. Fuera de zona de entrega, consúltanos.</span>`
-    : `Distancia: <b>${distancia}</b> · Mensajería: <b>${formatoPrecio(estado.precio)}</b>`;
+    : `Distancia: <b>${distancia}</b> · Mensajería: <b>${precioDoble(estado.precio)}</b>`;
   actualizarResumen();
 }
 
@@ -214,25 +275,22 @@ document.querySelectorAll('input[name=entrega]').forEach((r) => {
 // ============================================================
 //  Resumen y pedido por WhatsApp
 // ============================================================
-function saboresElegidos() {
-  return estado.sabores.filter((s) => estado.elegidos.has(s.id));
-}
-
 function actualizarResumen() {
-  const n = saboresElegidos().length;
-  const partes = [n ? `${n} sabor${n > 1 ? 'es' : ''}` : 'Elige al menos un sabor'];
-  if (estado.entrega === 'domicilio') {
-    if (estado.calculando) partes.push('calculando mensajería…');
-    else if (estado.destino && estado.precio !== null) partes.push(`mensajería ${formatoPrecio(estado.precio)}`);
-  } else {
-    partes.push('recoges en el local');
-  }
-  $('#resumen').textContent = partes.join(' · ');
+  const t = totales();
   $('#errorPedido').hidden = true;
+  if (!t.unidades) {
+    $('#resumen').textContent = 'Elige al menos un helado';
+    return;
+  }
+  const partes = [`${t.unidades} helado${t.unidades > 1 ? 's' : ''}`];
+  if (estado.entrega === 'domicilio' && estado.calculando) partes.push('calculando mensajería…');
+  else if (estado.entrega === 'domicilio' && !estado.destino) partes.push('falta tu ubicación');
+  partes.push(`Total: ${precioDoble(t.total)}${t.sinPrecio ? ' + consultar' : ''}`);
+  $('#resumen').textContent = partes.join(' · ');
 }
 
 function validar() {
-  if (!saboresElegidos().length) return 'Elige al menos un sabor.';
+  if (!totales().unidades) return 'Elige al menos un helado.';
   if (!$('#nombre').value.trim()) return 'Escribe tu nombre.';
   if (estado.entrega === 'domicilio') {
     if (!estado.destino) return 'Marca tu ubicación en el mapa.';
@@ -244,23 +302,31 @@ function validar() {
 }
 
 function armarMensaje() {
-  const l = ['Hola, quiero hacer un pedido 🍦', '', '*Sabores:*'];
-  for (const s of saboresElegidos()) l.push('• ' + s.name);
+  const t = totales();
+  const l = ['Hola, quiero hacer un pedido 🍦', '', '*Pedido:*'];
+  for (const x of t.lineas) {
+    l.push(`• ${x.cantidad} × ${x.nombre} — ${x.importe != null ? cup(x.importe) : 'precio a consultar'}`);
+  }
+  l.push(`Subtotal helados: ${cup(t.subtotal)}`);
+
   const nota = $('#nota').value.trim();
   if (nota) l.push('', '*Nota:* ' + nota);
   l.push('', '*Nombre:* ' + $('#nombre').value.trim());
+
   if (estado.entrega === 'domicilio') {
     const { lat, lng } = estado.destino;
     l.push(
       '*Entrega a domicilio*',
       '*Dirección:* ' + $('#direccion').value.trim(),
       `*Ubicación:* https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`,
-      `*Distancia:* ${estado.km.toFixed(1)} km${estado.estimado ? ' (aprox.)' : ''}`,
-      `*Mensajería:* ${formatoPrecio(estado.precio)}`
+      `*Mensajería:* ${cup(t.mensajeria)} (${estado.km.toFixed(1)} km${estado.estimado ? ' aprox.' : ''})`
     );
   } else {
     l.push('*Recojo en el local*');
   }
+
+  l.push('', `*Total: ${cup(t.total)}*${t.sinPrecio ? ' + sabores a consultar' : ''}`);
+  if (estado.tasaUsd) l.push(`≈ ${usd(t.total)} (tasa 1 USD = ${cup(estado.tasaUsd)})`);
   return l.join('\n');
 }
 
