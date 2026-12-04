@@ -116,6 +116,35 @@ async function cargarSabores() {
   }
 }
 
+// Color del círculo de cada sabor: por palabra clave del nombre, o un pastel estable si no hay coincidencia.
+const COLORES_SABOR = [
+  [/chocolate|cacao|brownie/, '#6b3e26'],
+  [/caf[eé]|capuchino|moka/, '#8a5a3b'],
+  [/dulce de leche|caramelo|toffee|arequipe/, '#c98b3c'],
+  [/fresa|frutilla/, '#f06a8a'],
+  [/frambuesa|frutos rojos|cereza/, '#c2185b'],
+  [/mora|uva|arándano|arandano/, '#6a3d8f'],
+  [/mango|melocot[oó]n|durazno/, '#f7a531'],
+  [/naranja|mandarina|papaya|fruta bomba/, '#f57c2a'],
+  [/guayaba/, '#ef6f6c'],
+  [/lim[oó]n|lima/, '#c6dd4c'],
+  [/menta|pistacho|kiwi/, '#7cc8a0'],
+  [/pi[ñn]a|banana|pl[aá]tano/, '#f2d14b'],
+  [/guan[aá]bana|chirimoya/, '#eef0d8'],
+  [/coco|nata|crema|leche|tres leches|stracciatella/, '#f3ece0'],
+  [/vainilla|mantecado/, '#f6e3a7'],
+  [/man[ií]|avellana|almendra|nuez|turr[oó]n/, '#b98552'],
+  [/galleta|cookie|oreo/, '#5a4a42'],
+  [/ron|pasas/, '#9c6b4e'],
+];
+function colorSabor(nombre) {
+  const n = nombre.toLowerCase();
+  for (const [re, color] of COLORES_SABOR) if (re.test(n)) return color;
+  let h = 0;
+  for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h} 65% 72%)`;
+}
+
 function pintarSabores() {
   const cont = $('#sabores');
   if (!estado.sabores.length) {
@@ -126,6 +155,12 @@ function pintarSabores() {
   for (const s of estado.sabores) {
     const fila = document.createElement('div');
     fila.className = 'sabor' + (s.disponible ? '' : ' agotado');
+
+    const bola = document.createElement('span');
+    bola.className = 'bola';
+    bola.style.setProperty('--color', colorSabor(s.name));
+    bola.setAttribute('aria-hidden', 'true');
+    fila.append(bola);
 
     const info = document.createElement('div');
     info.className = 'info';
@@ -346,15 +381,22 @@ document.querySelectorAll('input[name=entrega]').forEach((r) => {
 function actualizarResumen() {
   const t = totales();
   $('#errorPedido').hidden = true;
+  const resumen = $('#resumen');
+  const detalle = document.createElement('span');
+  detalle.className = 'detalle';
   if (!t.unidades) {
-    $('#resumen').textContent = 'Elige al menos un helado';
+    detalle.textContent = 'Elige al menos un helado';
+    resumen.replaceChildren(detalle);
     return;
   }
   const partes = [`${t.unidades} helado${t.unidades > 1 ? 's' : ''}`];
   if (estado.entrega === 'domicilio' && estado.calculando) partes.push('calculando mensajería…');
   else if (estado.entrega === 'domicilio' && !estado.destino) partes.push('falta tu ubicación');
-  partes.push(`Total: ${textoTotal(t)}${t.sinPrecio ? ' + consultar' : ''}`);
-  $('#resumen').textContent = partes.join(' · ');
+  detalle.textContent = partes.join(' · ');
+  const total = document.createElement('span');
+  total.className = 'total';
+  total.textContent = `${textoTotal(t)}${t.sinPrecio ? ' + consultar' : ''}`;
+  resumen.replaceChildren(total, detalle);
 }
 
 function validar() {

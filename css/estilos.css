@@ -18,23 +18,37 @@ body {
 }
 main { max-width: 640px; margin: 0 auto; padding: 0 16px 120px; }
 
+h1, h2 { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; letter-spacing: .2px; }
+
+/* Cabecera con degradado y borde inferior en forma de helado derretido */
 header.cabecera {
-  background: var(--azul);
+  position: relative;
+  background: linear-gradient(135deg, #0d47a1 0%, var(--azul) 55%, #42a5f5 100%);
   color: #fff;
-  padding: 20px 16px;
+  padding: 28px 16px 46px;
   text-align: center;
 }
-header.cabecera h1 { margin: 0; font-size: 1.5rem; }
-header.cabecera p { margin: 4px 0 0; opacity: .85; }
+header.cabecera::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 28px;
+  background: var(--fondo);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 28' preserveAspectRatio='none'%3E%3Cpath d='M0 28V14c10 0 10 10 20 10S30 6 40 6s10 14 20 14 10-12 20-12 10 16 20 16 10-10 20-10v14z'/%3E%3C/svg%3E") 0 0 / 120px 100% repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 28' preserveAspectRatio='none'%3E%3Cpath d='M0 28V14c10 0 10 10 20 10S30 6 40 6s10 14 20 14 10-12 20-12 10 16 20 16 10-10 20-10v14z'/%3E%3C/svg%3E") 0 0 / 120px 100% repeat-x;
+}
+header.cabecera h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+header.cabecera p { margin: 6px 0 0; opacity: .9; }
 
 section.tarjeta {
   background: #fff;
-  border-radius: var(--radio);
-  padding: 16px;
+  border-radius: 16px;
+  padding: 18px 16px;
   margin: 16px 0;
-  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  box-shadow: 0 2px 10px rgba(21,101,192,.08);
 }
-section.tarjeta h2 { margin: 0 0 12px; font-size: 1.15rem; }
+section.tarjeta h2 { margin: 0 0 14px; font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
+.paso {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
+  border-radius: 50%; background: var(--azul); color: #fff; font-size: 1rem;
+}
 
 .nota { color: var(--gris); font-size: .9rem; margin: 6px 0; }
 .error { color: var(--rojo); font-size: .95rem; }
@@ -43,10 +57,22 @@ section.tarjeta h2 { margin: 0 0 12px; font-size: 1.15rem; }
 /* ---- Sabores ---- */
 .lista-sabores { display: grid; gap: 8px; }
 .sabor {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px; border: 2px solid #e2e8ee; border-radius: 10px;
-  user-select: none;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 2px solid #e2e8ee; border-radius: 14px;
+  user-select: none; transition: border-color .15s, background-color .15s;
 }
+/* Bola de helado: color del sabor con brillo y sombra para dar volumen */
+.sabor .bola {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.75) 0 12%, transparent 13%),
+    radial-gradient(circle at 50% 120%, rgba(0,0,0,.22), transparent 60%),
+    var(--color);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.1);
+  transition: transform .15s;
+}
+.sabor.elegido .bola { transform: scale(1.08); }
+.sabor.agotado .bola { filter: grayscale(1); }
 .sabor .info { flex: 1; display: flex; flex-direction: column; }
 .sabor .nombre { font-weight: 600; }
 .sabor .precio { font-size: .85rem; color: var(--gris); }
@@ -102,7 +128,9 @@ button.peligro { background: #fff; color: var(--rojo); border: 1px solid var(--r
   padding: 12px 16px;
 }
 .barra-pedido .contenido { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
-.barra-pedido .resumen { flex: 1; font-size: .9rem; }
+.barra-pedido .resumen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.barra-pedido .total { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; font-size: 1.2rem; color: var(--texto); }
+.barra-pedido .detalle { font-size: .85rem; color: var(--gris); }
 .barra-pedido button { background: #25d366; }
 
 /* ---- Admin ---- */
