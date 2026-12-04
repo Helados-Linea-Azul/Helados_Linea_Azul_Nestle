@@ -99,11 +99,16 @@ document.querySelectorAll('input[name=moneda]').forEach((r) => {
 // ============================================================
 async function cargarSabores() {
   const cont = $('#sabores');
-  cont.innerHTML = '<p class="nota">Cargando sabores…</p>';
+  const fila = '<div class="sabor esqueleto"><span class="bola"></span>' +
+    '<div class="info"><span class="linea"></span><span class="linea"></span></div></div>';
+  cont.innerHTML = fila.repeat(4);
+  cont.setAttribute('aria-busy', 'true');
   try {
     estado.sabores = await leer('sabores?select=*&order=disponible.desc,name.asc');
+    cont.removeAttribute('aria-busy');
     pintarSabores();
   } catch {
+    cont.removeAttribute('aria-busy');
     cont.innerHTML = '';
     const p = document.createElement('p');
     p.className = 'error';
@@ -201,6 +206,9 @@ function pintarSabores() {
         const n = Math.max(0, (estado.cantidades.get(s.id) || 0) + d);
         n ? estado.cantidades.set(s.id, n) : estado.cantidades.delete(s.id);
         refrescar();
+        num.classList.remove('pop');
+        void num.offsetWidth; // reinicia la animación si se pulsa seguido
+        num.classList.add('pop');
         actualizarResumen();
       };
       menos.onclick = () => cambiar(-1);
@@ -449,6 +457,15 @@ $('#btnPedir').onclick = () => {
   }
   window.open(`https://wa.me/${C.WHATSAPP}?text=${encodeURIComponent(armarMensaje())}`, '_blank');
 };
+
+// ============================================================
+//  Pie: horario y contacto
+// ============================================================
+$('#contacto').href = `https://wa.me/${C.WHATSAPP}`;
+if (C.HORARIO) {
+  $('#horario').textContent = `🕒 ${C.HORARIO}`;
+  $('#horario').hidden = false;
+}
 
 // ============================================================
 iniciarMapa();

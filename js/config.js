@@ -14,6 +14,10 @@ window.CONFIG = {
   // sin "+", espacios ni guiones. Ej.: '5351234567'
   WHATSAPP: '5358883367',
 
+  // Horario que se muestra al pie de la página. Déjalo en '' para no mostrarlo.
+  // Ej.: 'Abierto todos los días de 10:00 a 20:00'
+  HORARIO: '',
+
   // Ubicación de la heladería (de donde sale la mensajería).
   // Oeste = longitud negativa.
   ORIGEN: { lat: 23.09594, lng: -82.42491 },

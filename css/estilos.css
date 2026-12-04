@@ -6,7 +6,34 @@
   --verde: #1a8a3a;
   --rojo: #c62828;
   --fondo: #f4f8fb;
+  --superficie: #fff;
+  --borde: #e2e8ee;
+  --borde-input: #cfd8df;
+  --sombra: rgba(21,101,192,.08);
+  --cabecera: linear-gradient(135deg, #0d47a1 0%, var(--azul) 55%, #42a5f5 100%);
+  --texto-boton: #fff;
   --radio: 12px;
+  color-scheme: light;
+}
+/* Modo oscuro según el sistema del cliente */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --azul: #64b5f6;
+    --azul-claro: #16304d;
+    --texto: #e4ebf1;
+    --gris: #9aa9b5;
+    --verde: #4caf6d;
+    --rojo: #ef6b6b;
+    --fondo: #0f1720;
+    --superficie: #18232f;
+    --borde: #2a3947;
+    --borde-input: #3a4b5a;
+    --sombra: rgba(0,0,0,.35);
+    --cabecera: linear-gradient(135deg, #0a2a5c 0%, #0d47a1 60%, #1565c0 100%);
+    --texto-boton: #0f1720;
+    color-scheme: dark;
+  }
+  .leaflet-tile-pane { filter: brightness(.8) contrast(1.1); }
 }
 * { box-sizing: border-box; }
 body {
@@ -23,7 +50,7 @@ h1, h2 { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; letter
 /* Cabecera con degradado y borde inferior en forma de helado derretido */
 header.cabecera {
   position: relative;
-  background: linear-gradient(135deg, #0d47a1 0%, var(--azul) 55%, #42a5f5 100%);
+  background: var(--cabecera);
   color: #fff;
   padding: 28px 16px 46px;
   text-align: center;
@@ -38,16 +65,16 @@ header.cabecera h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
 header.cabecera p { margin: 6px 0 0; opacity: .9; }
 
 section.tarjeta {
-  background: #fff;
+  background: var(--superficie);
   border-radius: 16px;
   padding: 18px 16px;
   margin: 16px 0;
-  box-shadow: 0 2px 10px rgba(21,101,192,.08);
+  box-shadow: 0 2px 10px var(--sombra);
 }
 section.tarjeta h2 { margin: 0 0 14px; font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
 .paso {
   display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
-  border-radius: 50%; background: var(--azul); color: #fff; font-size: 1rem;
+  border-radius: 50%; background: var(--azul); color: var(--texto-boton); font-size: 1rem;
 }
 
 .nota { color: var(--gris); font-size: .9rem; margin: 6px 0; }
@@ -58,7 +85,7 @@ section.tarjeta h2 { margin: 0 0 14px; font-size: 1.25rem; display: flex; align-
 .lista-sabores { display: grid; gap: 8px; }
 .sabor {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 12px; border: 2px solid #e2e8ee; border-radius: 14px;
+  padding: 10px 12px; border: 2px solid var(--borde); border-radius: 14px;
   user-select: none; transition: border-color .15s, background-color .15s;
 }
 /* Bola de helado: color del sabor con brillo y sombra para dar volumen */
@@ -83,10 +110,31 @@ section.tarjeta h2 { margin: 0 0 14px; font-size: 1.25rem; display: flex; align-
 
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper button {
-  width: 36px; height: 36px; padding: 0; border-radius: 50%;
-  font-size: 1.3rem; line-height: 1;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  font-size: 1.4rem; line-height: 1; transition: transform .1s;
 }
-.stepper span { min-width: 20px; text-align: center; font-weight: 700; }
+.stepper button:active:not(:disabled) { transform: scale(.88); }
+.stepper span { min-width: 22px; text-align: center; font-weight: 700; display: inline-block; }
+.stepper span.pop { animation: pop .25s ease-out; }
+@keyframes pop { 50% { transform: scale(1.45); color: var(--azul); } }
+
+/* Esqueleto de carga: filas con brillo mientras llegan los sabores */
+.sabor.esqueleto { border-color: transparent; background: var(--fondo); }
+.sabor.esqueleto .bola { background: var(--borde); box-shadow: none; }
+.sabor.esqueleto .linea { height: 12px; border-radius: 6px; background: var(--borde); }
+.sabor.esqueleto .info { gap: 8px; }
+.sabor.esqueleto .linea:last-child { width: 40%; }
+.sabor.esqueleto { position: relative; overflow: hidden; }
+.sabor.esqueleto::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+  transform: translateX(-100%); animation: brillo 1.3s infinite;
+}
+@keyframes brillo { to { transform: translateX(100%); } }
+
+/* Entrada suave de las filas al cargar */
+.lista-sabores .sabor:not(.esqueleto) { animation: aparecer .3s ease-out both; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(6px); } }
 
 header.cabecera .tasa {
   display: inline-block; margin-top: 8px; padding: 4px 10px;
@@ -96,7 +144,7 @@ header.cabecera .tasa {
 /* ---- Entrega ---- */
 .opciones { display: flex; gap: 8px; margin-bottom: 12px; }
 .opciones label {
-  flex: 1; text-align: center; padding: 10px; border: 2px solid #e2e8ee;
+  flex: 1; text-align: center; padding: 10px; border: 2px solid var(--borde);
   border-radius: 10px; cursor: pointer; font-weight: 600;
 }
 .opciones input { display: none; }
@@ -108,40 +156,50 @@ header.cabecera .tasa {
 /* ---- Formularios ---- */
 label.campo { display: block; margin: 10px 0 4px; font-weight: 600; font-size: .95rem; }
 input[type=text], input[type=email], input[type=number], input[type=password], input[type=tel], textarea {
-  width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #cfd8df;
-  border-radius: 8px; font-family: inherit;
+  width: 100%; padding: 10px; font-size: 1rem; border: 1px solid var(--borde-input);
+  border-radius: 8px; font-family: inherit; background: var(--superficie); color: var(--texto);
 }
 textarea { min-height: 70px; resize: vertical; }
 
 button {
   font-size: 1rem; padding: 10px 16px; border: 0; border-radius: 8px;
-  background: var(--azul); color: #fff; cursor: pointer; font-weight: 600;
+  background: var(--azul); color: var(--texto-boton); cursor: pointer; font-weight: 600;
 }
 button:disabled { opacity: .5; cursor: not-allowed; }
-button.secundario { background: #fff; color: var(--azul); border: 2px solid var(--azul); }
-button.peligro { background: #fff; color: var(--rojo); border: 1px solid var(--rojo); padding: 6px 10px; font-size: .85rem; }
+button.secundario { background: var(--superficie); color: var(--azul); border: 2px solid var(--azul); }
+button.peligro { background: var(--superficie); color: var(--rojo); border: 1px solid var(--rojo); padding: 6px 10px; font-size: .85rem; }
 
 /* ---- Barra inferior de pedido ---- */
 .barra-pedido {
   position: fixed; left: 0; right: 0; bottom: 0;
-  background: #fff; box-shadow: 0 -2px 8px rgba(0,0,0,.1);
+  background: var(--superficie); box-shadow: 0 -2px 8px var(--sombra);
   padding: 12px 16px;
 }
 .barra-pedido .contenido { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
 .barra-pedido .resumen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .barra-pedido .total { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; font-size: 1.2rem; color: var(--texto); }
 .barra-pedido .detalle { font-size: .85rem; color: var(--gris); }
-.barra-pedido button { background: #25d366; }
+.barra-pedido button { background: #25d366; color: #fff; }
+
+/* ---- Pie de página ---- */
+.pie { text-align: center; color: var(--gris); font-size: .9rem; padding: 8px 0 0; }
+.pie p { margin: 4px 0; }
+.pie a { color: var(--azul); font-weight: 600; text-decoration: none; }
+
+/* Sin animaciones si el cliente lo pide en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 /* ---- Admin ---- */
-.fila-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-bottom: 1px solid #eef2f5; }
+.fila-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
 .fila-admin .nombre { flex: 1 1 100%; font-weight: 600; }
 .fila-admin .precio-admin { display: flex; align-items: center; gap: 4px; flex: 1; font-size: .85rem; color: var(--gris); }
 .fila-admin .precio-admin input { width: 90px; padding: 6px 8px; }
 .interruptor { position: relative; width: 50px; height: 28px; flex-shrink: 0; }
 .interruptor input { opacity: 0; width: 0; height: 0; }
 .interruptor span {
-  position: absolute; inset: 0; background: #cfd8df; border-radius: 28px; transition: .2s; cursor: pointer;
+  position: absolute; inset: 0; background: var(--borde-input); border-radius: 28px; transition: .2s; cursor: pointer;
 }
 .interruptor span::before {
   content: ''; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
