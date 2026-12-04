@@ -152,6 +152,9 @@ header.cabecera .tasa {
 .opciones label:has(input:checked) { border-color: var(--azul); background: var(--azul-claro); }
 
 #mapa { height: 320px; border-radius: 10px; margin: 10px 0; z-index: 0; }
+.mapa-aviso { height: 100%; margin: 0; display: grid; place-content: center; text-align: center; gap: 8px;
+  background: var(--fondo); border-radius: 10px; color: var(--gris); }
+.mapa-aviso.error { color: var(--rojo); }
 .mensajeria-precio { font-size: 1.05rem; }
 
 /* ---- Formularios ---- */
