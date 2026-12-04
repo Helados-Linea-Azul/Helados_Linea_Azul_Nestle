@@ -122,22 +122,23 @@ async function cargarSabores() {
 }
 
 // Color del círculo de cada sabor: por palabra clave del nombre, o un pastel estable si no hay coincidencia.
+// Los de chocolate, vainilla, fresa, naranja piña, guanábana y mango son los del folleto.
 const COLORES_SABOR = [
-  [/chocolate|cacao|brownie/, '#6b3e26'],
+  [/chocolate|cacao|brownie/, '#5a2e1a'],
   [/caf[eé]|capuchino|moka/, '#8a5a3b'],
   [/dulce de leche|caramelo|toffee|arequipe/, '#c98b3c'],
-  [/fresa|frutilla/, '#f06a8a'],
+  [/fresa|frutilla/, '#ff5894'],
   [/frambuesa|frutos rojos|cereza/, '#c2185b'],
   [/mora|uva|arándano|arandano/, '#6a3d8f'],
-  [/mango|melocot[oó]n|durazno/, '#f7a531'],
-  [/naranja|mandarina|papaya|fruta bomba/, '#f57c2a'],
+  [/mango|melocot[oó]n|durazno/, '#febe07'],
+  [/naranja|mandarina|papaya|fruta bomba/, '#ef7f13'],
   [/guayaba/, '#ef6f6c'],
   [/lim[oó]n|lima/, '#c6dd4c'],
   [/menta|pistacho|kiwi/, '#7cc8a0'],
   [/pi[ñn]a|banana|pl[aá]tano/, '#f2d14b'],
-  [/guan[aá]bana|chirimoya/, '#eef0d8'],
+  [/guan[aá]bana|chirimoya/, '#65a219'],
   [/coco|nata|crema|leche|tres leches|stracciatella/, '#f3ece0'],
-  [/vainilla|mantecado/, '#f6e3a7'],
+  [/vainilla|mantecado/, '#f6e6c4'],
   [/man[ií]|avellana|almendra|nuez|turr[oó]n/, '#b98552'],
   [/galleta|cookie|oreo/, '#5a4a42'],
   [/ron|pasas/, '#9c6b4e'],
@@ -334,7 +335,7 @@ async function calcularMensajeria() {
   Object.assign(estado, { km, estimado, precio: precioMensajeria(km), calculando: false });
 
   if (ruta) ruta.remove();
-  ruta = geometria ? L.geoJSON(geometria, { style: { color: '#1565c0', weight: 4, opacity: 0.7 } }).addTo(mapa) : null;
+  ruta = geometria ? L.geoJSON(geometria, { style: { color: '#0034aa', weight: 4, opacity: 0.7 } }).addTo(mapa) : null;
 
   pintarMensajeria();
   actualizarResumen();

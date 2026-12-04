@@ -1,6 +1,7 @@
 :root {
-  --azul: #1565c0;
-  --azul-claro: #e3f0fc;
+  --azul: #0034aa;   /* azul de marca (folleto) */
+  --marino: #012585;
+  --azul-claro: #e6edfb;
   --texto: #1d2b36;
   --gris: #6b7a86;
   --verde: #1a8a3a;
@@ -9,8 +10,8 @@
   --superficie: #fff;
   --borde: #e2e8ee;
   --borde-input: #cfd8df;
-  --sombra: rgba(21,101,192,.08);
-  --cabecera: linear-gradient(135deg, #0d47a1 0%, var(--azul) 55%, #42a5f5 100%);
+  --sombra: rgba(1,37,133,.09);
+  --cabecera: linear-gradient(135deg, var(--marino) 0%, var(--azul) 55%, #2f6fe4 100%);
   --texto-boton: #fff;
   --radio: 12px;
   color-scheme: light;
@@ -18,8 +19,8 @@
 /* Modo oscuro según el sistema del cliente */
 @media (prefers-color-scheme: dark) {
   :root {
-    --azul: #64b5f6;
-    --azul-claro: #16304d;
+    --azul: #7ea6ff;
+    --azul-claro: #172a52;
     --texto: #e4ebf1;
     --gris: #9aa9b5;
     --verde: #4caf6d;
@@ -29,7 +30,7 @@
     --borde: #2a3947;
     --borde-input: #3a4b5a;
     --sombra: rgba(0,0,0,.35);
-    --cabecera: linear-gradient(135deg, #0a2a5c 0%, #0d47a1 60%, #1565c0 100%);
+    --cabecera: linear-gradient(135deg, #011a5e 0%, var(--marino) 60%, #0034aa 100%);
     --texto-boton: #0f1720;
     color-scheme: dark;
   }
