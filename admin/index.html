@@ -44,6 +44,9 @@
       <label class="campo" for="precioKm">Precio de mensajería por kilómetro (CUP)</label>
       <input type="number" id="precioKm" min="0" step="1" inputmode="numeric" required>
       <p class="nota">Se cobra cada kilómetro empezado: 2,3 km se cobran como 3 km.</p>
+      <label class="campo" for="minimoEnvio">Mínimo de mensajería (CUP)</label>
+      <input type="number" id="minimoEnvio" min="0" step="1" inputmode="numeric" placeholder="0 = sin mínimo">
+      <p class="nota">Si el cálculo por km sale menos que esto, se cobra el mínimo.</p>
       <label class="campo" for="tasaUsd">Tasa: cuántos CUP vale 1 USD</label>
       <input type="number" id="tasaUsd" min="0" step="any" inputmode="decimal" placeholder="Vacío = no mostrar USD">
       <p><button type="submit" id="btnPrecio">Guardar</button></p>

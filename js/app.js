@@ -14,6 +14,7 @@ const estado = {
   precio: null,    // precio de la mensajería en CUP; null = fuera de zona
   calculando: false,
   precioKm: C.PRECIO_KM_RESPALDO,
+  minimoEnvio: 0,  // CUP; 0 = sin mínimo
   tasaUsd: null,   // CUP por 1 USD; null = sin tasa (solo se puede pagar en USD)
   moneda: localStorage.getItem('moneda') === 'CUP' ? 'CUP' : 'USD',
 };
@@ -59,6 +60,7 @@ async function cargarAjustes() {
     const [fila] = await leer('ajustes?select=*&id=eq.1');
     if (fila) {
       estado.precioKm = Number(fila.precio_km);
+      estado.minimoEnvio = Number(fila.minimo_envio) > 0 ? Number(fila.minimo_envio) : 0;
       estado.tasaUsd = Number(fila.tasa_usd) > 0 ? Number(fila.tasa_usd) : null;
     }
   } catch {
@@ -74,7 +76,8 @@ async function cargarAjustes() {
 
 // Vuelve a pintar todo lo que depende de la moneda o de los ajustes
 function refrescarPrecios() {
-  $('#tarifa').textContent = `Mensajería: ${cup(estado.precioKm)} por km.`;
+  $('#tarifa').textContent = `Mensajería: ${cup(estado.precioKm)} por km` +
+    (estado.minimoEnvio ? ` (mínimo ${cup(estado.minimoEnvio)}).` : '.');
   if (estado.sabores.length) pintarSabores();
   if (estado.destino && !estado.calculando) {
     estado.precio = precioMensajeria(estado.km); // por si cambió el precio por km
@@ -248,11 +251,12 @@ async function rutaOsrm(origen, destino) {
   }
 }
 
-// En CUP. Se cobra cada km empezado (2,3 km = 3 km) y se redondea
-// siempre hacia arriba al múltiplo de REDONDEO_CUP (220 → 250, 660 → 700).
+// En CUP. Se cobra cada km empezado (2,3 km = 3 km), nunca menos que el
+// mínimo, y se redondea siempre hacia arriba al múltiplo de REDONDEO_CUP
+// (220 → 250, 660 → 700).
 function precioMensajeria(km) {
   if (km > C.MAX_KM) return null;
-  const bruto = Math.max(1, Math.ceil(km)) * estado.precioKm;
+  const bruto = Math.max(estado.minimoEnvio, Math.max(1, Math.ceil(km)) * estado.precioKm);
   return Math.ceil(bruto / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 }
 
