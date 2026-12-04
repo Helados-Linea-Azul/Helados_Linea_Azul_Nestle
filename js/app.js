@@ -23,7 +23,7 @@ const estado = {
   entrega: 'domicilio',
   destino: null,   // { lat, lng }
   km: null,
-  estimado: false, // true si la distancia es aproximada (sin OSRM)
+  estimado: false, // true si la distancia es aproximada (sin ruta en moto)
   precio: null,    // precio de la mensajería en CUP; null = fuera de zona
   calculando: false,
   precioKm: C.PRECIO_KM_RESPALDO,
@@ -303,18 +303,47 @@ function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-async function rutaOsrm(origen, destino) {
-  const url = `https://router.project-osrm.org/route/v1/driving/` +
-    `${origen.lng},${origen.lat};${destino.lng},${destino.lat}?overview=simplified&geometries=geojson`;
+// Ruta en MOTO con Valhalla (servidor público de FOSSGIS): respeta las calles
+// prohibidas a motos en OpenStreetMap (p. ej. 5ta Avenida) y evita los túneles.
+async function rutaMoto(origen, destino) {
+  const pedido = {
+    locations: [{ lat: origen.lat, lon: origen.lng }, { lat: destino.lat, lon: destino.lng }],
+    costing: 'motorcycle',
+    costing_options: { motorcycle: { exclude_tunnels: true } },
+    directions_type: 'none', // solo distancia y trazado, sin instrucciones
+  };
+  const url = 'https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(pedido));
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 8000);
+  const t = setTimeout(() => ctrl.abort(), 10000);
   try {
     const j = await (await fetch(url, { signal: ctrl.signal })).json();
-    if (j.code !== 'Ok' || !j.routes.length) throw new Error(j.code);
-    return { km: j.routes[0].distance / 1000, geometria: j.routes[0].geometry };
+    if (!j.trip || j.trip.status !== 0) throw new Error(j.error || 'sin ruta');
+    const tramo = j.trip.legs[0];
+    return {
+      km: j.trip.summary.length, // ya viene en km
+      geometria: { type: 'LineString', coordinates: decodificarPolilinea(tramo.shape) },
+    };
   } finally {
     clearTimeout(t);
   }
+}
+
+// Valhalla devuelve el trazado como "polyline" codificada con 6 decimales.
+// Devuelve [[lng, lat], ...] (orden GeoJSON).
+function decodificarPolilinea(texto) {
+  const puntos = [];
+  let i = 0, lat = 0, lng = 0;
+  const siguiente = () => {
+    let r = 0, s = 0, b;
+    do { b = texto.charCodeAt(i++) - 63; r |= (b & 0x1f) << s; s += 5; } while (b >= 0x20);
+    return r & 1 ? ~(r >> 1) : r >> 1;
+  };
+  while (i < texto.length) {
+    lat += siguiente();
+    lng += siguiente();
+    puntos.push([lng / 1e6, lat / 1e6]);
+  }
+  return puntos;
 }
 
 // Km que se cobran: se mira la distancia con un decimal (la que ve el
@@ -347,7 +376,7 @@ async function calcularMensajeria() {
 
   let km, geometria = null, estimado = false;
   try {
-    ({ km, geometria } = await rutaOsrm(C.ORIGEN, destino));
+    ({ km, geometria } = await rutaMoto(C.ORIGEN, destino));
   } catch {
     km = haversineKm(C.ORIGEN, destino) * C.FACTOR_CALLES;
     estimado = true;
@@ -471,20 +500,37 @@ function armarMensaje() {
   return l.join('\n');
 }
 
-$('#btnPedir').onclick = () => {
+// Un botón de pedido por cada número configurado (se ignoran los vacíos).
+const numerosWhatsapp = C.WHATSAPP.filter((w) => w.numero);
+
+function pedir(numero) {
   const error = validar();
   if (error) {
     $('#errorPedido').textContent = error;
     $('#errorPedido').hidden = false;
     return;
   }
-  window.open(`https://wa.me/${C.WHATSAPP}?text=${encodeURIComponent(armarMensaje())}`, '_blank');
-};
+  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(armarMensaje())}`, '_blank');
+}
+
+(function pintarBotonesPedido() {
+  const cont = $('#botonesPedir');
+  const varios = numerosWhatsapp.length > 1;
+  for (const w of numerosWhatsapp) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = varios ? w.nombre : 'Pedir por WhatsApp';
+    if (varios) b.setAttribute('aria-label', 'Pedir por WhatsApp a ' + w.nombre);
+    b.onclick = () => pedir(w.numero);
+    cont.append(b);
+  }
+  $('.barra-pedido').classList.toggle('varios', varios);
+})();
 
 // ============================================================
 //  Pie: horario y contacto
 // ============================================================
-$('#contacto').href = `https://wa.me/${C.WHATSAPP}`;
+$('#contacto').href = `https://wa.me/${numerosWhatsapp[0].numero}`;
 if (C.HORARIO) {
   $('#horario').textContent = `🕒 ${C.HORARIO}`;
   $('#horario').hidden = false;

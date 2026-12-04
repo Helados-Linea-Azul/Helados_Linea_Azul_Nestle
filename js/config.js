@@ -10,9 +10,13 @@ window.CONFIG = {
   SUPABASE_URL: 'https://wnnlujcniifhydyxdvjj.supabase.co',
   SUPABASE_KEY: 'sb_publishable_GVBoIKbZSX5yyY2BqdD54A_-TrIxWfR',
 
-  // Número de WhatsApp que recibe los pedidos: código de país + número,
-  // sin "+", espacios ni guiones. Ej.: '5351234567'
-  WHATSAPP: '5358883367',
+  // Números de WhatsApp que reciben los pedidos: un botón por cada uno.
+  // numero: código de país + número, sin "+", espacios ni guiones. Ej.: '5351234567'
+  // nombre: texto corto del botón. El primero es también el contacto del pie.
+  WHATSAPP: [
+    { nombre: 'WhatsApp 1', numero: '5358883367' },
+    { nombre: 'WhatsApp 2', numero: '' }, // PENDIENTE: segundo número
+  ],
 
   // Horario que se muestra al pie de la página. Déjalo en '' para no mostrarlo.
   // Ej.: 'Abierto todos los días de 10:00 a 20:00'
@@ -24,7 +28,9 @@ window.CONFIG = {
 
   MONEDA: 'CUP',
 
-  // Si no se puede calcular la ruta por calles (OSRM), se usa la
+  // La mensajería se calcula con la ruta en MOTO (Valhalla): sin túneles ni
+  // calles prohibidas a motos como 5ta Avenida.
+  // Si no se puede calcular la ruta por calles, se usa la
   // distancia en línea recta multiplicada por este factor.
   FACTOR_CALLES: 1.3,
 

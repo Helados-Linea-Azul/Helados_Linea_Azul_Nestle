@@ -44,7 +44,7 @@ body {
   color: var(--texto);
   line-height: 1.4;
 }
-main { max-width: 640px; margin: 0 auto; padding: 0 16px 120px; }
+main { max-width: 640px; margin: 0 auto; padding: 0 16px 160px; }
 
 h1, h2 { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; letter-spacing: .2px; }
 
@@ -185,6 +185,16 @@ button.peligro { background: var(--superficie); color: var(--rojo); border: 1px 
 .barra-pedido .total { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; font-size: 1.2rem; color: var(--texto); }
 .barra-pedido .detalle { font-size: .85rem; color: var(--gris); }
 .barra-pedido button { background: #25d366; color: #fff; }
+.botones-pedir { display: flex; gap: 8px; flex-shrink: 0; }
+/* Con dos números: en móvil, total arriba y los dos botones a lo ancho debajo */
+.barra-pedido.varios .botones-pedir button { padding: 10px 12px; white-space: nowrap; }
+.barra-pedido.varios .botones-pedir button::before { content: '💬 '; }
+@media (max-width: 520px) {
+  .barra-pedido.varios .contenido { flex-wrap: wrap; gap: 8px; }
+  .barra-pedido.varios .resumen { flex-basis: 100%; }
+  .barra-pedido.varios .botones-pedir { flex-basis: 100%; }
+  .barra-pedido.varios .botones-pedir button { flex: 1; }
+}
 
 /* ---- Pie de página ---- */
 .pie { text-align: center; color: var(--gris); font-size: .9rem; padding: 8px 0 0; }
