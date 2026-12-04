@@ -341,7 +341,9 @@ async function rutaMoto(origen, destino) {
   const pedido = {
     locations: [{ lat: origen.lat, lon: origen.lng }, { lat: destino.lat, lon: destino.lng }],
     costing: 'motorcycle',
-    costing_options: { motorcycle: { exclude_tunnels: true } },
+    // shortest: la ruta más CORTA, no la más rápida. Sin esto Valhalla manda por
+    // la autopista (p. ej. a la Virgen del Camino daba 25 km en vez de 12 por la 51).
+    costing_options: { motorcycle: { exclude_tunnels: true, shortest: true } },
     directions_type: 'none', // solo distancia y trazado, sin instrucciones
   };
   const url = 'https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(pedido));
