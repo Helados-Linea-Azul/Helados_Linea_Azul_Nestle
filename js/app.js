@@ -11,6 +11,7 @@ const estado = {
   estimado: false, // true si la distancia es aproximada (sin OSRM)
   precio: null,    // null = fuera de zona
   calculando: false,
+  precioKm: C.PRECIO_KM_RESPALDO,
 };
 
 const formatoPrecio = (n) => `${n.toLocaleString('es')} ${C.MONEDA}`;
@@ -74,6 +75,24 @@ function pintarSabores() {
 }
 
 // ============================================================
+//  Precio por km (editable desde el panel de admin)
+// ============================================================
+async function cargarAjustes() {
+  try {
+    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/ajustes?select=precio_km&id=eq.1`, {
+      headers: { apikey: C.SUPABASE_KEY },
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const [fila] = await r.json();
+    if (fila) estado.precioKm = Number(fila.precio_km);
+  } catch {
+    // Se queda con PRECIO_KM_RESPALDO
+  }
+  $('#tarifa').textContent = `Mensajería: ${formatoPrecio(estado.precioKm)} por km.`;
+  if (estado.destino) calcularMensajeria(); // por si marcaron antes de cargar el precio
+}
+
+// ============================================================
 //  Mapa, GPS y cálculo de mensajería
 // ============================================================
 let mapa, marcador, ruta;
@@ -125,13 +144,7 @@ async function rutaOsrm(origen, destino) {
 
 function precioMensajeria(km) {
   if (km > C.MAX_KM) return null;
-  const m = C.MENSAJERIA;
-  if (m.modo === 'bloques') {
-    const b = m.bloques;
-    return b.base + Math.ceil(km / b.cadaKm) * b.precioBloque;
-  }
-  const tramo = m.tramos.find((t) => km <= t.hastaKm);
-  return tramo ? tramo.precio : null;
+  return Math.max(1, Math.ceil(km)) * estado.precioKm;
 }
 
 async function calcularMensajeria() {
@@ -264,3 +277,4 @@ $('#btnPedir').onclick = () => {
 // ============================================================
 iniciarMapa();
 cargarSabores();
+cargarAjustes();

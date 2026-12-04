@@ -27,19 +27,8 @@ window.CONFIG = {
   // Más allá de esta distancia: "fuera de zona, consultar".
   MAX_KM: 20,
 
-  // Precio de la mensajería. Elige el modo:
-  //  - 'tramos':  precio fijo según el tramo de distancia.
-  //  - 'bloques': base + precio por cada bloque de N km (cadaKm: 1 = por km).
-  // PRECIOS DE EJEMPLO: aún no están decididos.
-  MENSAJERIA: {
-    modo: 'tramos',
-    tramos: [
-      { hastaKm: 3,  precio: 300 },
-      { hastaKm: 6,  precio: 500 },
-      { hastaKm: 10, precio: 800 },
-      { hastaKm: 15, precio: 1200 },
-      { hastaKm: 20, precio: 1600 },
-    ],
-    bloques: { base: 200, cadaKm: 5, precioBloque: 300 },
-  },
+  // Precio de la mensajería por kilómetro (se cobra cada km empezado).
+  // El precio real se edita desde el panel de admin y se guarda en
+  // Supabase (tabla "ajustes"). Este valor solo se usa si no se puede leer.
+  PRECIO_KM_RESPALDO: 220,
 };

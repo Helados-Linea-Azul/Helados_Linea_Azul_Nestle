@@ -36,6 +36,17 @@
       <button type="submit">Añadir</button>
     </form>
   </section>
+
+  <section class="tarjeta" id="panelMensajeria" hidden>
+    <h2>Mensajería</h2>
+    <label class="campo" for="precioKm">Precio por kilómetro (CUP)</label>
+    <form class="fila-nuevo" id="formPrecio">
+      <input type="number" id="precioKm" min="0" step="1" inputmode="numeric" required>
+      <button type="submit" id="btnPrecio">Guardar</button>
+    </form>
+    <p class="nota">Se cobra cada kilómetro empezado: 2,3 km se cobran como 3 km.</p>
+    <p id="avisoPrecio" class="nota" hidden></p>
+  </section>
 </main>
 
 <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>

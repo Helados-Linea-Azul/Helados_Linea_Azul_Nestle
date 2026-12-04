@@ -14,9 +14,11 @@ async function mostrarVista() {
   const { data: { session } } = await sb.auth.getSession();
   $('#login').hidden = !!session;
   $('#panel').hidden = !session;
+  $('#panelMensajeria').hidden = !session;
   if (session) {
     $('#usuario').textContent = session.user.email;
     cargarSabores();
+    cargarPrecio();
   }
 }
 
@@ -119,6 +121,32 @@ $('#formNuevo').onsubmit = async (e) => {
   if (error) return aviso('No se pudo añadir: ' + error.message);
   $('#nuevoNombre').value = '';
   cargarSabores();
+};
+
+// ---------- Precio de mensajería ----------
+function avisoPrecio(texto, ok) {
+  const p = $('#avisoPrecio');
+  p.textContent = texto;
+  p.className = ok ? 'nota ok' : 'error';
+  p.hidden = !texto;
+}
+
+async function cargarPrecio() {
+  const { data, error } = await sb.from('ajustes').select('precio_km').eq('id', 1).maybeSingle();
+  if (error || !data) return avisoPrecio('No se pudo leer el precio. ' + (error ? error.message : 'Falta la fila de ajustes.'));
+  $('#precioKm').value = data.precio_km;
+  avisoPrecio('');
+}
+
+$('#formPrecio').onsubmit = async (e) => {
+  e.preventDefault();
+  const precio = Number($('#precioKm').value);
+  if (!Number.isFinite(precio) || precio < 0) return avisoPrecio('Escribe un precio válido.');
+  $('#btnPrecio').disabled = true;
+  const { data, error } = await sb.from('ajustes').update({ precio_km: precio }).eq('id', 1).select();
+  $('#btnPrecio').disabled = false;
+  if (error || !data.length) return avisoPrecio('No se pudo guardar. ' + (error ? error.message : 'Sin permiso.'));
+  avisoPrecio(`Guardado: ${precio} CUP por km.`, true);
 };
 
 mostrarVista();
