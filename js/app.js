@@ -254,6 +254,9 @@ async function rutaOsrm(origen, destino) {
 // Km que se cobran: se mira la distancia con un decimal (la que ve el
 // cliente) y sube al km siguiente desde KM_SUBE_DESDE décimas
 // (con 6: 7,5 → 7 · 7,6 → 8). Mínimo 1 km.
+// Distancia que ve el cliente, con un decimal y el mismo redondeo que el cobro
+const kmVisible = (km) => (Math.round(km * 10) / 10).toFixed(1);
+
 function kmCobrados(km) {
   const decimas = Math.round(km * 10);      // 7.6 → 76 (evita errores de coma flotante)
   const entero = Math.floor(decimas / 10);
@@ -295,7 +298,7 @@ async function calcularMensajeria() {
 }
 
 function pintarMensajeria() {
-  const distancia = `${estado.km.toFixed(1)} km${estado.estimado ? ' (aprox.)' : ''}`;
+  const distancia = `${kmVisible(estado.km)} km${estado.estimado ? ' (aprox.)' : ''}`;
   $('#mensajeria').innerHTML = estado.precio === null
     ? `<span class="error">Distancia: ${distancia}. Fuera de zona de entrega, consúltanos.</span>`
     : `Distancia: <b>${distancia}</b> (se cobran ${kmCobrados(estado.km)} km) · Mensajería: <b>${textoEnvio(estado.precio)}</b>`;
@@ -384,7 +387,7 @@ function armarMensaje() {
       '*Entrega a domicilio*',
       '*Dirección:* ' + $('#direccion').value.trim(),
       `*Ubicación:* https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`,
-      `*Mensajería:* ${textoEnvio(t.envioCup)} (${estado.km.toFixed(1)} km${estado.estimado ? ' aprox.' : ''})`
+      `*Mensajería:* ${textoEnvio(t.envioCup)} (${kmVisible(estado.km)} km${estado.estimado ? ' aprox.' : ''})`
     );
   } else {
     l.push('*Recojo en el local*');
