@@ -5,7 +5,7 @@
 --  Los permisos ya existentes de las tablas cubren las columnas nuevas.
 -- ============================================================
 
--- Precio de cada sabor, en CUP (vacío = "precio a consultar").
+-- Precio de cada sabor, en USD (vacío = "precio a consultar").
 alter table public.sabores
   add column if not exists precio numeric check (precio >= 0);
 

@@ -114,12 +114,12 @@ function pintar(sabores) {
     const precio = document.createElement('input');
     precio.type = 'number';
     precio.min = '0';
-    precio.step = '1';
-    precio.inputMode = 'numeric';
-    precio.placeholder = 'Precio';
+    precio.step = '0.01';
+    precio.inputMode = 'decimal';
+    precio.placeholder = 'Precio USD';
     precio.value = s.precio ?? '';
     const marca = document.createElement('span');
-    marca.textContent = 'CUP';
+    marca.textContent = 'USD';
     precio.onchange = async () => {
       const texto = precio.value.trim();
       const valor = texto === '' ? null : Number(texto);
@@ -133,11 +133,11 @@ function pintar(sabores) {
       precio.disabled = false;
       if (error || !data.length) {
         precio.value = s.precio ?? '';
-        marca.textContent = 'CUP';
+        marca.textContent = 'USD';
         return aviso('No se pudo guardar el precio. ' + (error ? error.message : 'Sin permiso.'));
       }
       s.precio = valor;
-      marca.textContent = 'CUP ✓';
+      marca.textContent = 'USD ✓';
       aviso('');
     };
     precioBox.append(precio, marca);

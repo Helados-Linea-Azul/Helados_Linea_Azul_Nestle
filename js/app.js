@@ -18,12 +18,17 @@ const estado = {
 // ============================================================
 //  Formato de precios
 // ============================================================
-// Redondeo de precios en CUP al múltiplo de REDONDEO_CUP más cercano
-// (con 50: 1670 → 1650, 1680 → 1700, 1675 → 1700).
+// Los helados tienen precio en USD; la mensajería, en CUP.
+// Las conversiones USD → CUP se redondean al múltiplo de REDONDEO_CUP más
+// cercano (con 50: 1670 → 1650, 1680 → 1700, 1675 → 1700).
 const redondear = (n) => Math.round(n / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 const cup = (n) => `${Math.round(n).toLocaleString('es')} ${C.MONEDA}`;
-const usd = (n) => (estado.tasaUsd ? `${(n / estado.tasaUsd).toFixed(2)} USD` : '');
-const precioDoble = (n) => (estado.tasaUsd ? `${cup(n)} (≈ ${usd(n)})` : cup(n));
+const usd = (n) => `${n.toFixed(2)} USD`;
+const usdACup = (n) => (estado.tasaUsd ? redondear(n * estado.tasaUsd) : null);
+// "3.50 USD (≈ 1,700 CUP)" o solo "3.50 USD" si no hay tasa
+const usdConCup = (n) => (estado.tasaUsd ? `${usd(n)} (≈ ${cup(usdACup(n))})` : usd(n));
+// "700 CUP (≈ 1.44 USD)" o solo "700 CUP" si no hay tasa
+const cupConUsd = (n) => (estado.tasaUsd ? `${cup(n)} (≈ ${usd(n / estado.tasaUsd)})` : cup(n));
 
 function leer(ruta) {
   return fetch(`${C.SUPABASE_URL}/rest/v1/${ruta}`, { headers: { apikey: C.SUPABASE_KEY } })
@@ -45,7 +50,7 @@ async function cargarAjustes() {
   }
   $('#tasa').textContent = estado.tasaUsd ? `💵 Tasa: 1 USD = ${cup(estado.tasaUsd)}` : '';
   $('#tasa').hidden = !estado.tasaUsd;
-  $('#tarifa').textContent = `Mensajería: ${precioDoble(estado.precioKm)} por km.`;
+  $('#tarifa').textContent = `Mensajería: ${cup(estado.precioKm)} por km.`;
   if (estado.sabores.length) pintarSabores();
   if (estado.destino) calcularMensajeria(); // por si marcaron antes de cargar el precio
   else actualizarResumen();
@@ -91,7 +96,7 @@ function pintarSabores() {
     nombre.textContent = s.name;
     const precio = document.createElement('span');
     precio.className = 'precio';
-    precio.textContent = s.precio != null ? precioDoble(redondear(Number(s.precio))) : 'Precio a consultar';
+    precio.textContent = s.precio != null ? usdConCup(Number(s.precio)) : 'Precio a consultar';
     info.append(nombre, precio);
     fila.append(info);
 
@@ -141,18 +146,31 @@ function lineasPedido() {
     .filter((s) => s.disponible && estado.cantidades.get(s.id))
     .map((s) => {
       const cantidad = estado.cantidades.get(s.id);
-      const precio = s.precio != null ? redondear(Number(s.precio)) : null;
-      return { nombre: s.name, cantidad, importe: precio != null ? precio * cantidad : null };
+      const precio = s.precio != null ? Number(s.precio) : null; // USD
+      return { nombre: s.name, cantidad, usd: precio != null ? precio * cantidad : null };
     });
 }
 
+// Importes: helados en USD, mensajería en CUP. Con tasa, el total se da en
+// las dos monedas (la parte en CUP de los helados se redondea a 50).
 function totales() {
   const lineas = lineasPedido();
   const unidades = lineas.reduce((a, l) => a + l.cantidad, 0);
-  const subtotal = lineas.reduce((a, l) => a + (l.importe ?? 0), 0);
-  const sinPrecio = lineas.some((l) => l.importe == null);
-  const mensajeria = estado.entrega === 'domicilio' && estado.destino && !estado.calculando ? estado.precio : 0;
-  return { lineas, unidades, subtotal, sinPrecio, mensajeria, total: subtotal + (mensajeria ?? 0) };
+  const subtotalUsd = lineas.reduce((a, l) => a + (l.usd ?? 0), 0);
+  const sinPrecio = lineas.some((l) => l.usd == null);
+  const mensajeria = estado.entrega === 'domicilio' && estado.destino && !estado.calculando ? (estado.precio ?? 0) : 0;
+  const tasa = estado.tasaUsd;
+  return {
+    lineas, unidades, subtotalUsd, sinPrecio, mensajeria,
+    totalCup: tasa ? usdACup(subtotalUsd) + mensajeria : null,
+    totalUsd: tasa ? subtotalUsd + mensajeria / tasa : null,
+  };
+}
+
+// "1,950 CUP o 4.02 USD"; sin tasa: "3.50 USD + 700 CUP de mensajería"
+function textoTotal(t) {
+  if (estado.tasaUsd) return `${cup(t.totalCup)} o ${usd(t.totalUsd)}`;
+  return usd(t.subtotalUsd) + (t.mensajeria ? ` + ${cup(t.mensajeria)} de mensajería` : '');
 }
 
 // ============================================================
@@ -237,7 +255,7 @@ async function calcularMensajeria() {
   const distancia = `${km.toFixed(1)} km${estimado ? ' (aprox.)' : ''}`;
   $('#mensajeria').innerHTML = estado.precio === null
     ? `<span class="error">Distancia: ${distancia}. Fuera de zona de entrega, consúltanos.</span>`
-    : `Distancia: <b>${distancia}</b> · Mensajería: <b>${precioDoble(estado.precio)}</b>`;
+    : `Distancia: <b>${distancia}</b> · Mensajería: <b>${cupConUsd(estado.precio)}</b>`;
   actualizarResumen();
 }
 
@@ -290,7 +308,7 @@ function actualizarResumen() {
   const partes = [`${t.unidades} helado${t.unidades > 1 ? 's' : ''}`];
   if (estado.entrega === 'domicilio' && estado.calculando) partes.push('calculando mensajería…');
   else if (estado.entrega === 'domicilio' && !estado.destino) partes.push('falta tu ubicación');
-  partes.push(`Total: ${precioDoble(t.total)}${t.sinPrecio ? ' + consultar' : ''}`);
+  partes.push(`Total: ${textoTotal(t)}${t.sinPrecio ? ' + consultar' : ''}`);
   $('#resumen').textContent = partes.join(' · ');
 }
 
@@ -310,9 +328,9 @@ function armarMensaje() {
   const t = totales();
   const l = ['Hola, quiero hacer un pedido 🍦', '', '*Pedido:*'];
   for (const x of t.lineas) {
-    l.push(`• ${x.cantidad} × ${x.nombre} — ${x.importe != null ? cup(x.importe) : 'precio a consultar'}`);
+    l.push(`• ${x.cantidad} × ${x.nombre} — ${x.usd != null ? usd(x.usd) : 'precio a consultar'}`);
   }
-  l.push(`Subtotal helados: ${cup(t.subtotal)}`);
+  l.push(`Subtotal helados: ${usdConCup(t.subtotalUsd)}`);
 
   const nota = $('#nota').value.trim();
   if (nota) l.push('', '*Nota:* ' + nota);
@@ -330,8 +348,8 @@ function armarMensaje() {
     l.push('*Recojo en el local*');
   }
 
-  l.push('', `*Total: ${cup(t.total)}*${t.sinPrecio ? ' + sabores a consultar' : ''}`);
-  if (estado.tasaUsd) l.push(`≈ ${usd(t.total)} (tasa 1 USD = ${cup(estado.tasaUsd)})`);
+  l.push('', `*Total: ${textoTotal(t)}*${t.sinPrecio ? ' + sabores a consultar' : ''}`);
+  if (estado.tasaUsd) l.push(`(tasa 1 USD = ${cup(estado.tasaUsd)})`);
   return l.join('\n');
 }
 

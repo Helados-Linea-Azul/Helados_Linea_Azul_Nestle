@@ -32,8 +32,8 @@ window.CONFIG = {
   // Supabase (tabla "ajustes"). Este valor solo se usa si no se puede leer.
   PRECIO_KM_RESPALDO: 220,
 
-  // Todos los importes en CUP (precio de cada sabor, mensajería y, por
-  // tanto, el total) se redondean al múltiplo de este número más cercano.
+  // Las conversiones de USD a CUP (precio de cada helado y total) se
+  // redondean al múltiplo más cercano; la mensajería, siempre hacia arriba.
   // 50 → 1670 = 1650, 1680 = 1700. Pon 1 para no redondear.
   REDONDEO_CUP: 50,
 };
