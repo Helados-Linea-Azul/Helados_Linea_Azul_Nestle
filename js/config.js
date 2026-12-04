@@ -27,7 +27,7 @@ window.CONFIG = {
   // Más allá de esta distancia: "fuera de zona, consultar".
   MAX_KM: 30,
 
-  // Precio de la mensajería por kilómetro (se cobra cada km empezado).
+  // Precio de la mensajería por kilómetro (los km se redondean, ver KM_SUBE_DESDE).
   // El precio real se edita desde el panel de admin y se guarda en
   // Supabase (tabla "ajustes"). Este valor solo se usa si no se puede leer.
   PRECIO_KM_RESPALDO: 220,
