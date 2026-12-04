@@ -15,7 +15,7 @@ window.CONFIG = {
   // nombre: texto corto del botón. El primero es también el contacto del pie.
   WHATSAPP: [
     { nombre: 'WhatsApp 1', numero: '5358883367' },
-    { nombre: 'WhatsApp 2', numero: '5358477640' }, // Diana
+    // Para añadir otro botón: { nombre: 'WhatsApp 2', numero: '5358477640' }, // Diana
   ],
 
   // Horario que se muestra al pie de la página. Déjalo en '' para no mostrarlo.
