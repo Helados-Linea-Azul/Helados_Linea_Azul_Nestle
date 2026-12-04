@@ -152,9 +152,6 @@ header.cabecera .tasa {
 .opciones label:has(input:checked) { border-color: var(--azul); background: var(--azul-claro); }
 
 #mapa { height: 320px; border-radius: 10px; margin: 10px 0; z-index: 0; }
-.mapa-aviso { height: 100%; margin: 0; display: grid; place-content: center; text-align: center; gap: 8px;
-  background: var(--fondo); border-radius: 10px; color: var(--gris); }
-.mapa-aviso.error { color: var(--rojo); }
 .mensajeria-precio { font-size: 1.05rem; }
 
 /* ---- Formularios ---- */
@@ -171,6 +168,10 @@ button {
 }
 button:disabled { opacity: .5; cursor: not-allowed; }
 button.secundario { background: var(--superficie); color: var(--azul); border: 2px solid var(--azul); }
+button.enlace {
+  background: none; border: 0; padding: 0; font-size: inherit; font-weight: 600;
+  color: var(--azul); text-decoration: underline; cursor: pointer;
+}
 button.peligro { background: var(--superficie); color: var(--rojo); border: 1px solid var(--rojo); padding: 6px 10px; font-size: .85rem; }
 
 /* ---- Barra inferior de pedido ---- */

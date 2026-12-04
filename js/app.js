@@ -4,6 +4,19 @@
 const C = window.CONFIG;
 const $ = (s) => document.querySelector(s);
 
+// Almacenamiento en el propio teléfono del cliente (nunca se envía a la base de datos).
+// En modo privado o con datos bloqueados puede fallar: entonces simplemente no se recuerda.
+function leerLocal(clave) {
+  let v;
+  try { v = localStorage.getItem(clave); } catch { return null; }
+  try { return JSON.parse(v); } catch { return v; } // valores antiguos guardados como texto ('CUP')
+}
+function guardarLocal(clave, valor) {
+  try {
+    valor == null ? localStorage.removeItem(clave) : localStorage.setItem(clave, JSON.stringify(valor));
+  } catch { /* sin almacenamiento: no pasa nada */ }
+}
+
 const estado = {
   sabores: [],
   cantidades: new Map(), // id del sabor -> cantidad
@@ -16,7 +29,7 @@ const estado = {
   precioKm: C.PRECIO_KM_RESPALDO,
   minimoEnvio: 0,  // CUP; 0 = sin mínimo
   tasaUsd: null,   // CUP por 1 USD; null = sin tasa (solo se puede pagar en USD)
-  moneda: localStorage.getItem('moneda') === 'CUP' ? 'CUP' : 'USD',
+  moneda: leerLocal('moneda') === 'CUP' ? 'CUP' : 'USD',
 };
 
 // ============================================================
@@ -89,7 +102,7 @@ function refrescarPrecios() {
 document.querySelectorAll('input[name=moneda]').forEach((r) => {
   r.onchange = () => {
     estado.moneda = r.value;
-    localStorage.setItem('moneda', r.value);
+    guardarLocal('moneda', r.value);
     refrescarPrecios();
   };
 });
@@ -251,46 +264,7 @@ function textoTotal(t) {
 let mapa, marcador, ruta;
 let peticionActual = 0;
 
-// El mapa (Leaflet + teselas) es lo más pesado de la página: no se descarga
-// hasta que el cliente llega al bloque de entrega a domicilio, para que los
-// sabores salgan antes con conexión lenta.
-const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet';
-let mapaListo = null; // promesa; se reinicia si falla la descarga
-
-function cargarArchivo(etiqueta, attrs) {
-  return new Promise((ok, mal) => {
-    const el = Object.assign(document.createElement(etiqueta), attrs);
-    el.onload = ok;
-    el.onerror = () => { el.remove(); mal(new Error('No se pudo cargar ' + (attrs.src || attrs.href))); };
-    document.head.append(el);
-  });
-}
-
-function prepararMapa() {
-  if (!mapaListo) {
-    $('#mapa').innerHTML = '<p class="mapa-aviso">🗺️ Cargando mapa…</p>';
-    mapaListo = Promise.all([
-      cargarArchivo('link', { rel: 'stylesheet', href: LEAFLET + '.css' }),
-      cargarArchivo('script', { src: LEAFLET + '.js' }),
-    ]).then(iniciarMapa).catch((e) => {
-      mapaListo = null;
-      const cont = $('#mapa');
-      cont.innerHTML = '<p class="mapa-aviso error">No se pudo cargar el mapa. Revisa tu conexión.</p>';
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'secundario';
-      b.textContent = 'Reintentar';
-      b.onclick = prepararMapa;
-      cont.querySelector('p').append(document.createElement('br'), b);
-      throw e;
-    });
-    mapaListo.catch(() => {}); // el error ya se muestra en el recuadro del mapa
-  }
-  return mapaListo;
-}
-
 function iniciarMapa() {
-  $('#mapa').innerHTML = '';
   mapa = L.map('mapa').setView([C.ORIGEN.lat, C.ORIGEN.lng], 13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -300,22 +274,19 @@ function iniciarMapa() {
     .addTo(mapa)
     .bindPopup('🍦 ' + C.NOMBRE_NEGOCIO);
   mapa.on('click', (e) => fijarDestino(e.latlng));
-}
 
-// Empieza a cargar el mapa un poco antes de que el bloque entre en pantalla.
-function vigilarMapa() {
-  if (!('IntersectionObserver' in window)) { prepararMapa(); return; }
-  const obs = new IntersectionObserver((entradas) => {
-    if (entradas.some((e) => e.isIntersecting)) {
-      obs.disconnect();
-      prepararMapa();
-    }
-  }, { rootMargin: '300px 0px' });
-  obs.observe($('#mapa')); // oculto (recoger en el local) no cuenta como visible
+  // Ubicación del pedido anterior: se vuelve a marcar y se recalcula la mensajería.
+  const guardado = leerLocal('cliente');
+  if (!estado.destino && guardado && guardado.destino) {
+    const ll = L.latLng(guardado.destino.lat, guardado.destino.lng);
+    mapa.setView(ll, 15);
+    fijarDestino(ll);
+  }
 }
 
 function fijarDestino(ll) {
   estado.destino = { lat: ll.lat, lng: ll.lng };
+  guardarCliente();
   if (!marcador) {
     marcador = L.marker(ll, { draggable: true }).addTo(mapa);
     marcador.on('dragend', () => fijarDestino(marcador.getLatLng()));
@@ -408,15 +379,8 @@ $('#btnGps').onclick = () => {
   btn.disabled = true;
   btn.textContent = '📍 Buscando…';
   const restaurar = () => { btn.disabled = false; btn.textContent = '📍 Usar mi ubicación'; };
-  const listo = prepararMapa(); // se descarga mientras el GPS busca
   navigator.geolocation.getCurrentPosition(
-    async (p) => {
-      try {
-        await listo;
-      } catch {
-        restaurar();
-        return; // el recuadro del mapa ya muestra el error y "Reintentar"
-      }
+    (p) => {
       restaurar();
       const ll = L.latLng(p.coords.latitude, p.coords.longitude);
       mapa.setView(ll, 16);
@@ -437,7 +401,7 @@ document.querySelectorAll('input[name=entrega]').forEach((r) => {
   r.onchange = () => {
     estado.entrega = r.value;
     $('#bloqueDomicilio').hidden = r.value !== 'domicilio';
-    if (r.value === 'domicilio' && mapa) mapa.invalidateSize();
+    if (r.value === 'domicilio') mapa.invalidateSize();
     actualizarResumen();
   };
 });
@@ -527,6 +491,38 @@ if (C.HORARIO) {
 }
 
 // ============================================================
+//  Datos del cliente recordados en su teléfono
+// ============================================================
+function guardarCliente() {
+  const datos = {
+    nombre: $('#nombre').value.trim(),
+    direccion: $('#direccion').value.trim(),
+    destino: estado.destino,
+  };
+  const hay = datos.nombre || datos.direccion || datos.destino;
+  guardarLocal('cliente', hay ? datos : null);
+  $('#datosGuardados').hidden = !hay;
+}
+
+(function restaurarCliente() {
+  const g = leerLocal('cliente');
+  if (!g) return;
+  $('#nombre').value = g.nombre || '';
+  $('#direccion').value = g.direccion || '';
+  $('#datosGuardados').hidden = false;
+})();
+
+$('#nombre').addEventListener('input', guardarCliente);
+$('#direccion').addEventListener('input', guardarCliente);
+
+$('#olvidarDatos').onclick = () => {
+  guardarLocal('cliente', null);
+  $('#nombre').value = '';
+  $('#direccion').value = '';
+  $('#datosGuardados').hidden = true;
+};
+
+// ============================================================
+iniciarMapa(); // después de restaurarCliente: si recoloca el marcador, guarda el nombre ya rellenado
 cargarSabores();
-vigilarMapa();
 cargarAjustes();
