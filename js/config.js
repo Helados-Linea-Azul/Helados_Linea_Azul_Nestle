@@ -3,7 +3,7 @@
 //  querer cambiar está aquí.
 // ============================================================
 window.CONFIG = {
-  NOMBRE_NEGOCIO: 'Helados Azul Brigette',
+  NOMBRE_NEGOCIO: 'Helados Línea Azul Nestlé',
 
   // Supabase: la key "publishable" es pública por diseño.
   // NUNCA pongas aquí la contraseña de la base de datos ni la "secret key".
@@ -31,4 +31,9 @@ window.CONFIG = {
   // El precio real se edita desde el panel de admin y se guarda en
   // Supabase (tabla "ajustes"). Este valor solo se usa si no se puede leer.
   PRECIO_KM_RESPALDO: 220,
+
+  // Todos los importes en CUP (precio de cada sabor, mensajería y, por
+  // tanto, el total) se redondean al múltiplo de este número más cercano.
+  // 50 → 1670 = 1650, 1680 = 1700. Pon 1 para no redondear.
+  REDONDEO_CUP: 50,
 };

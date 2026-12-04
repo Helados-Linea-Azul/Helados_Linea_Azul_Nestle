@@ -18,6 +18,9 @@ const estado = {
 // ============================================================
 //  Formato de precios
 // ============================================================
+// Redondeo de precios en CUP al múltiplo de REDONDEO_CUP más cercano
+// (con 50: 1670 → 1650, 1680 → 1700, 1675 → 1700).
+const redondear = (n) => Math.round(n / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 const cup = (n) => `${Math.round(n).toLocaleString('es')} ${C.MONEDA}`;
 const usd = (n) => (estado.tasaUsd ? `${(n / estado.tasaUsd).toFixed(2)} USD` : '');
 const precioDoble = (n) => (estado.tasaUsd ? `${cup(n)} (≈ ${usd(n)})` : cup(n));
@@ -88,7 +91,7 @@ function pintarSabores() {
     nombre.textContent = s.name;
     const precio = document.createElement('span');
     precio.className = 'precio';
-    precio.textContent = s.precio != null ? precioDoble(Number(s.precio)) : 'Precio a consultar';
+    precio.textContent = s.precio != null ? precioDoble(redondear(Number(s.precio))) : 'Precio a consultar';
     info.append(nombre, precio);
     fila.append(info);
 
@@ -138,7 +141,7 @@ function lineasPedido() {
     .filter((s) => s.disponible && estado.cantidades.get(s.id))
     .map((s) => {
       const cantidad = estado.cantidades.get(s.id);
-      const precio = s.precio != null ? Number(s.precio) : null;
+      const precio = s.precio != null ? redondear(Number(s.precio)) : null;
       return { nombre: s.name, cantidad, importe: precio != null ? precio * cantidad : null };
     });
 }
@@ -205,7 +208,7 @@ async function rutaOsrm(origen, destino) {
 // Se cobra cada km empezado (2,3 km = 3 km).
 function precioMensajeria(km) {
   if (km > C.MAX_KM) return null;
-  return Math.max(1, Math.ceil(km)) * estado.precioKm;
+  return redondear(Math.max(1, Math.ceil(km)) * estado.precioKm);
 }
 
 async function calcularMensajeria() {
