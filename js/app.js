@@ -22,9 +22,9 @@ const estado = {
 // ============================================================
 //  Monedas y formato
 // ============================================================
-// Las conversiones USD → CUP se redondean al múltiplo de REDONDEO_CUP más
-// cercano (con 50: 1670 → 1650, 1680 → 1700, 1675 → 1700).
-const redondear = (n) => Math.round(n / C.REDONDEO_CUP) * C.REDONDEO_CUP;
+// Las conversiones USD → CUP se redondean SIEMPRE HACIA ARRIBA al múltiplo
+// de REDONDEO_CUP (con 50: 1620 → 1650, 1670 → 1700, 1700 → 1700).
+const redondear = (n) => Math.ceil(n / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 const cup = (n) => `${Math.round(n).toLocaleString('es')} CUP`;
 const usd = (n) => `${n.toFixed(2)} USD`;
 

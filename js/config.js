@@ -25,7 +25,7 @@ window.CONFIG = {
   FACTOR_CALLES: 1.3,
 
   // Más allá de esta distancia: "fuera de zona, consultar".
-  MAX_KM: 20,
+  MAX_KM: 30,
 
   // Precio de la mensajería por kilómetro (se cobra cada km empezado).
   // El precio real se edita desde el panel de admin y se guarda en
@@ -33,8 +33,8 @@ window.CONFIG = {
   PRECIO_KM_RESPALDO: 220,
 
   // Las conversiones de USD a CUP (precio de cada helado y total) se
-  // redondean al múltiplo más cercano; la mensajería, siempre hacia arriba.
-  // 50 → 1670 = 1650, 1680 = 1700. Pon 1 para no redondear.
+  // redondean siempre hacia arriba, igual que la mensajería.
+  // 50 → 1620 = 1650, 1670 = 1700. Pon 1 para no redondear.
   REDONDEO_CUP: 50,
 
   // Redondeo de la distancia que se cobra: a partir de estas décimas se
