@@ -294,6 +294,38 @@ function fijarDestino(ll) {
     marcador.setLatLng(ll);
   }
   calcularMensajeria();
+  mostrarLugar(estado.destino);
+}
+
+// Dirección aproximada del punto marcado (Nominatim, de OpenStreetMap).
+// Solo se muestra como ayuda: el cliente sigue escribiendo su dirección exacta.
+let lugarActual = 0;
+async function mostrarLugar(punto) {
+  const id = ++lugarActual;
+  const el = $('#lugarMarcado');
+  el.hidden = false;
+  el.textContent = '📍 Buscando la dirección del punto…';
+  try {
+    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1' +
+      `&accept-language=es&lat=${punto.lat}&lon=${punto.lng}`;
+    const j = await (await fetch(url)).json();
+    if (id !== lugarActual) return; // el cliente ya movió el marcador
+    const texto = textoLugar(j.address || {});
+    if (!texto) throw new Error('sin dirección');
+    el.textContent = '📍 Marcaste: ' + texto;
+  } catch {
+    if (id === lugarActual) el.hidden = true;
+  }
+}
+
+// "Calle 23 (La Rampa), Vedado, Plaza de la Revolución" a partir de la respuesta de Nominatim.
+// Sin número de casa: en Cuba OpenStreetMap tiene pocos y a veces no son reales.
+function textoLugar(a) {
+  let calle = a.road || a.pedestrian || a.footway || '';
+  if (/^(\d+|[A-Z])$/.test(calle)) calle = 'Calle ' + calle; // "74" → "Calle 74"
+  const partes = [calle, a.suburb || a.neighbourhood || a.quarter, a.municipality || a.city_district || a.town]
+    .filter(Boolean);
+  return [...new Set(partes)].join(', ');
 }
 
 function haversineKm(a, b) {
