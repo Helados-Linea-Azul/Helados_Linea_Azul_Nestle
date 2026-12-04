@@ -17,6 +17,10 @@
 <main>
   <section class="tarjeta">
     <h2>1. Sabores de hoy</h2>
+    <div class="opciones" id="selectorMoneda" hidden>
+      <label><input type="radio" name="moneda" value="USD" checked> Pagar en USD</label>
+      <label><input type="radio" name="moneda" value="CUP"> Pagar en CUP</label>
+    </div>
     <div id="sabores" class="lista-sabores"></div>
     <label class="campo" for="nota">Nota (opcional)</label>
     <textarea id="nota" placeholder="Ej.: sin sirope, llamar al llegar…"></textarea>
