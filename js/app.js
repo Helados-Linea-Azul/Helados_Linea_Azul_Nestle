@@ -208,7 +208,9 @@ async function rutaOsrm(origen, destino) {
 // Se cobra cada km empezado (2,3 km = 3 km).
 function precioMensajeria(km) {
   if (km > C.MAX_KM) return null;
-  return redondear(Math.max(1, Math.ceil(km)) * estado.precioKm);
+  // La mensajería se redondea siempre hacia arriba (220 → 250, 660 → 700).
+  const bruto = Math.max(1, Math.ceil(km)) * estado.precioKm;
+  return Math.ceil(bruto / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 }
 
 async function calcularMensajeria() {
