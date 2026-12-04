@@ -251,12 +251,21 @@ async function rutaOsrm(origen, destino) {
   }
 }
 
-// En CUP. Se cobra cada km empezado (2,3 km = 3 km), nunca menos que el
-// mínimo, y se redondea siempre hacia arriba al múltiplo de REDONDEO_CUP
-// (220 → 250, 660 → 700).
+// Km que se cobran: se mira la distancia con un decimal (la que ve el
+// cliente) y sube al km siguiente desde KM_SUBE_DESDE décimas
+// (con 6: 7,5 → 7 · 7,6 → 8). Mínimo 1 km.
+function kmCobrados(km) {
+  const decimas = Math.round(km * 10);      // 7.6 → 76 (evita errores de coma flotante)
+  const entero = Math.floor(decimas / 10);
+  const sube = decimas % 10 >= C.KM_SUBE_DESDE ? 1 : 0;
+  return Math.max(1, entero + sube);
+}
+
+// En CUP: km cobrados × precio por km, nunca menos que el mínimo, y
+// redondeado siempre hacia arriba al múltiplo de REDONDEO_CUP (660 → 700).
 function precioMensajeria(km) {
   if (km > C.MAX_KM) return null;
-  const bruto = Math.max(estado.minimoEnvio, Math.max(1, Math.ceil(km)) * estado.precioKm);
+  const bruto = Math.max(estado.minimoEnvio, kmCobrados(km) * estado.precioKm);
   return Math.ceil(bruto / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 }
 
@@ -289,7 +298,7 @@ function pintarMensajeria() {
   const distancia = `${estado.km.toFixed(1)} km${estado.estimado ? ' (aprox.)' : ''}`;
   $('#mensajeria').innerHTML = estado.precio === null
     ? `<span class="error">Distancia: ${distancia}. Fuera de zona de entrega, consúltanos.</span>`
-    : `Distancia: <b>${distancia}</b> · Mensajería: <b>${textoEnvio(estado.precio)}</b>`;
+    : `Distancia: <b>${distancia}</b> (se cobran ${kmCobrados(estado.km)} km) · Mensajería: <b>${textoEnvio(estado.precio)}</b>`;
 }
 
 $('#btnGps').onclick = () => {

@@ -36,4 +36,8 @@ window.CONFIG = {
   // redondean al múltiplo más cercano; la mensajería, siempre hacia arriba.
   // 50 → 1670 = 1650, 1680 = 1700. Pon 1 para no redondear.
   REDONDEO_CUP: 50,
+
+  // Redondeo de la distancia que se cobra: a partir de estas décimas se
+  // sube al km siguiente. 6 → 7,5 km = 7 km · 7,6 km = 8 km. (5 = redondeo normal)
+  KM_SUBE_DESDE: 6,
 };
