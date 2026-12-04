@@ -43,7 +43,7 @@ $('#formLogin').onsubmit = async (e) => {
 
 $('#salir').onclick = async (e) => {
   e.preventDefault();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: 'local' }); // solo este dispositivo
   mostrarVista();
 };
 
