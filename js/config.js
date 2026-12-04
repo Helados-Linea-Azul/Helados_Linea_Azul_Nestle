@@ -15,8 +15,8 @@ window.CONFIG = {
   WHATSAPP: '5358883367',
 
   // Ubicación de la heladería (de donde sale la mensajería).
-  // PROVISIONAL: el Capitolio. Cámbiala por la real.
-  ORIGEN: { lat: 23.1352, lng: -82.3596 },
+  // Oeste = longitud negativa.
+  ORIGEN: { lat: 23.09594, lng: -82.42491 },
 
   MONEDA: 'CUP',
 
