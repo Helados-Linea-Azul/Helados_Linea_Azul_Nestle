@@ -149,6 +149,9 @@ header.cabecera .tasa {
   border-radius: 10px; cursor: pointer; font-weight: 600;
 }
 .opciones input { display: none; }
+.opciones label[hidden] { display: none; }
+.campo-titulo { margin: 0 0 6px; font-weight: 600; font-size: .95rem; }
+.aviso-zelle { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--azul-claro); color: var(--texto); }
 .opciones label:has(input:checked) { border-color: var(--azul); background: var(--azul-claro); }
 
 #mapa { height: 320px; border-radius: 10px; margin: 10px 0; z-index: 0; }

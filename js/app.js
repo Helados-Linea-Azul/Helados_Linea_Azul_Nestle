@@ -28,8 +28,8 @@ const estado = {
   calculando: false,
   precioKm: C.PRECIO_KM_RESPALDO,
   minimoEnvio: 0,  // CUP; 0 = sin mínimo
-  tasaUsd: null,   // CUP por 1 USD; null = sin tasa (solo se puede pagar en USD)
-  moneda: leerLocal('moneda') === 'CUP' ? 'CUP' : 'USD',
+  tasaUsd: null,   // CUP por 1 USD; null = sin tasa (no se puede pagar en CUP)
+  moneda: ['CUP', 'ZELLE'].includes(leerLocal('moneda')) ? leerLocal('moneda') : 'USD',
 };
 
 // ============================================================
@@ -41,17 +41,28 @@ const redondear = (n) => Math.ceil(n / C.REDONDEO_CUP) * C.REDONDEO_CUP;
 const cup = (n) => `${Math.round(n).toLocaleString('es')} CUP`;
 const usd = (n) => `${n.toFixed(2)} USD`;
 
-// Moneda en la que se muestra todo: CUP solo si hay tasa.
-const monedaActiva = () => (estado.tasaUsd && estado.moneda === 'CUP' ? 'CUP' : 'USD');
-const fmt = (n) => (monedaActiva() === 'CUP' ? cup(n) : usd(n));
-
-// Precio unitario de un helado (USD) en la moneda activa
-function precioHelado(precioUsd) {
-  return monedaActiva() === 'CUP' ? redondear(precioUsd * estado.tasaUsd) : precioUsd;
+// Forma de pago activa: 'USD' (efectivo), 'CUP' (solo si hay tasa) o 'ZELLE' (desde el exterior).
+// Zelle se muestra en USD.
+function monedaActiva() {
+  if (estado.moneda === 'ZELLE') return 'ZELLE';
+  return estado.tasaUsd && estado.moneda === 'CUP' ? 'CUP' : 'USD';
 }
-// Mensajería (CUP) en la moneda activa; null si se paga en USD y no hay tasa
+const fmt = (n) => (monedaActiva() === 'CUP' ? cup(n) : usd(n));
+const NOMBRE_PAGO = { USD: 'USD', CUP: 'CUP', ZELLE: 'Zelle (desde el exterior)' };
+
+// Precio unitario de un helado (USD) en la forma de pago activa
+function precioHelado(precioUsd) {
+  const m = monedaActiva();
+  if (m === 'CUP') return redondear(precioUsd * estado.tasaUsd);
+  if (m === 'ZELLE') return precioUsd + C.ZELLE_RECARGO;
+  return precioUsd;
+}
+// Mensajería (CUP) en la forma de pago activa; null = se cobra aparte en CUP
+// (con Zelle siempre; en USD si no hay tasa para convertir)
 function precioEnvio(precioCup) {
-  if (monedaActiva() === 'CUP') return precioCup;
+  const m = monedaActiva();
+  if (m === 'CUP') return precioCup;
+  if (m === 'ZELLE') return null;
   return estado.tasaUsd ? precioCup / estado.tasaUsd : null;
 }
 // Texto de la mensajería: si no se puede convertir, se deja en CUP
@@ -81,14 +92,15 @@ async function cargarAjustes() {
   }
   $('#tasa').textContent = estado.tasaUsd ? `💵 Tasa: 1 USD = ${cup(estado.tasaUsd)}` : '';
   $('#tasa').hidden = !estado.tasaUsd;
-  // Sin tasa no se puede convertir: solo USD y sin selector.
-  $('#selectorMoneda').hidden = !estado.tasaUsd;
+  // Sin tasa no se puede convertir a CUP: se ocultan esa opción (USD y Zelle quedan).
+  $('#opcionCup').hidden = !estado.tasaUsd;
   document.querySelector(`input[name=moneda][value=${monedaActiva()}]`).checked = true;
   refrescarPrecios();
 }
 
 // Vuelve a pintar todo lo que depende de la moneda o de los ajustes
 function refrescarPrecios() {
+  $('#avisoZelle').hidden = monedaActiva() !== 'ZELLE';
   $('#tarifa').textContent = `Mensajería: ${cup(estado.precioKm)} por km` +
     (estado.minimoEnvio ? ` (mínimo ${cup(estado.minimoEnvio)}).` : '.');
   if (estado.sabores.length) pintarSabores();
@@ -507,7 +519,7 @@ function validar() {
 
 function armarMensaje() {
   const t = totales();
-  const l = ['Hola, quiero hacer un pedido 🍦', '', `*Pago en:* ${monedaActiva()}`, '', '*Pedido:*'];
+  const l = ['Hola, quiero hacer un pedido 🍦', '', `*Pago:* ${NOMBRE_PAGO[monedaActiva()]}`, '', '*Pedido:*'];
   for (const x of t.lineas) {
     l.push(`• ${x.cantidad} × ${x.nombre} — ${x.importe != null ? fmt(x.importe) : 'precio a consultar'}`);
   }

@@ -47,6 +47,12 @@ window.CONFIG = {
   // 50 → 1620 = 1650, 1670 = 1700. Pon 1 para no redondear.
   REDONDEO_CUP: 50,
 
+  // Pago por Zelle (desde el exterior): precio en USD de cada helado + este
+  // recargo, en USD. 2 → 13 USD = 15 por Zelle, 18 USD = 20 por Zelle.
+  // La mensajería se paga aparte, en CUP, al recibir. Los datos de la cuenta
+  // Zelle se pasan por WhatsApp (no se publican en la página).
+  ZELLE_RECARGO: 2,
+
   // Redondeo de la distancia que se cobra: a partir de estas décimas se
   // sube al km siguiente. 6 → 7,5 km = 7 km · 7,6 km = 8 km. (5 = redondeo normal)
   KM_SUBE_DESDE: 6,

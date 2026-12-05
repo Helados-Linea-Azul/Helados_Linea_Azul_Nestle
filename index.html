@@ -37,10 +37,16 @@
 <main>
   <section class="tarjeta">
     <h2><span class="paso">1</span> Sabores de hoy</h2>
-    <div class="opciones" id="selectorMoneda" hidden>
-      <label><input type="radio" name="moneda" value="USD" checked> Pagar en USD</label>
-      <label><input type="radio" name="moneda" value="CUP"> Pagar en CUP</label>
+    <p class="campo-titulo">¿Cómo pagas?</p>
+    <div class="opciones" id="selectorMoneda">
+      <label><input type="radio" name="moneda" value="USD" checked> USD</label>
+      <label id="opcionCup" hidden><input type="radio" name="moneda" value="CUP"> CUP</label>
+      <label><input type="radio" name="moneda" value="ZELLE"> Zelle</label>
     </div>
+    <p class="nota aviso-zelle" id="avisoZelle" hidden>
+      Pago desde el exterior. Te pasamos los datos de Zelle por WhatsApp.
+      La mensajería, si la hay, se paga aparte en CUP al recibir.
+    </p>
     <div id="sabores" class="lista-sabores"></div>
     <label class="campo" for="nota">Nota (opcional)</label>
     <textarea id="nota" placeholder="Ej.: número de la casa, llamar al llegar…"></textarea>
