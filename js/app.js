@@ -11,6 +11,10 @@ function leerLocal(clave) {
   try { v = localStorage.getItem(clave); } catch { return null; }
   try { return JSON.parse(v); } catch { return v; } // valores antiguos guardados como texto ('CUP')
 }
+borrarMonedaAntigua(); // versiones anteriores recordaban la forma de pago
+function borrarMonedaAntigua() {
+  try { localStorage.removeItem('moneda'); } catch { /* sin almacenamiento */ }
+}
 function guardarLocal(clave, valor) {
   try {
     valor == null ? localStorage.removeItem(clave) : localStorage.setItem(clave, JSON.stringify(valor));
@@ -29,7 +33,7 @@ const estado = {
   precioKm: C.PRECIO_KM_RESPALDO,
   minimoEnvio: 0,  // CUP; 0 = sin mínimo
   tasaUsd: null,   // CUP por 1 USD; null = sin tasa (no se puede pagar en CUP)
-  moneda: ['CUP', 'ZELLE'].includes(leerLocal('moneda')) ? leerLocal('moneda') : 'USD',
+  moneda: 'USD', // siempre se entra en USD; no se recuerda entre visitas
 };
 
 // ============================================================
@@ -114,7 +118,6 @@ function refrescarPrecios() {
 document.querySelectorAll('input[name=moneda]').forEach((r) => {
   r.onchange = () => {
     estado.moneda = r.value;
-    guardarLocal('moneda', r.value);
     refrescarPrecios();
   };
 });
@@ -476,6 +479,7 @@ document.querySelectorAll('input[name=entrega]').forEach((r) => {
   r.onchange = () => {
     estado.entrega = r.value;
     $('#bloqueDomicilio').hidden = r.value !== 'domicilio';
+    $('#bloqueRecoger').hidden = r.value !== 'recoger';
     if (r.value === 'domicilio') mapa.invalidateSize();
     actualizarResumen();
   };
@@ -572,6 +576,11 @@ function pedir(numero) {
   }
   $('.barra-pedido').classList.toggle('varios', varios);
 })();
+
+// Datos del local para quien recoge
+$('#direccionLocal').textContent = C.DIRECCION_LOCAL || '';
+$('#direccionLocal').hidden = !C.DIRECCION_LOCAL;
+$('#mapaLocal').href = `https://www.google.com/maps?q=${C.ORIGEN.lat},${C.ORIGEN.lng}`;
 
 // ============================================================
 //  Pie: horario y contacto

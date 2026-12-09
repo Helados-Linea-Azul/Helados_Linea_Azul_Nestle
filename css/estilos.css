@@ -156,6 +156,10 @@ header.cabecera .tasa {
 
 #mapa { height: 320px; border-radius: 10px; margin: 10px 0; z-index: 0; }
 .mensajeria-precio { font-size: 1.05rem; }
+.bloque-recoger { padding: 12px 14px; border-radius: 12px; background: var(--azul-claro); margin-bottom: 4px; }
+.bloque-recoger p { margin: 0 0 6px; }
+.bloque-recoger .titulo { font-weight: 700; }
+.bloque-recoger a { color: var(--azul); font-weight: 600; }
 .lugar-marcado { margin: -2px 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--azul-claro); font-weight: 600; font-size: .95rem; }
 
 /* ---- Formularios ---- */

@@ -26,6 +26,9 @@ window.CONFIG = {
   // Oeste = longitud negativa.
   ORIGEN: { lat: 23.09594, lng: -82.42491 },
 
+  // Dirección del local, para quien elige "Recojo en el local". '' = solo el enlace al mapa.
+  DIRECCION_LOCAL: 'Calle 74 #29B19 e/ 29B y 29C, Buenavista, Playa',
+
   MONEDA: 'CUP',
 
   // La mensajería se calcula con la ruta en MOTO (Valhalla): sin túneles ni
